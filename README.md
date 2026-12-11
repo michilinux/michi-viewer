@@ -8,7 +8,7 @@ interface, Hack for technical data, Wayland and XDG.
 
 Functionally it follows [qView](https://github.com/jurplel/qView); no code is taken from it.
 
-**Status:** early. `michi-viewer <file>` shows one image at its real size, or fitted to the window if it is larger; animated GIF and WebP play. The arrow keys step through the images beside it, in natural order, wrapping around at the ends. The wheel and `+`/`-` zoom, dragging pans, `0` fits to the window (it can enlarge) and `1` is the real size. `r` and `Shift+r` rotate it a quarter, on screen only. There is no full screen yet.
+**Status:** early. `michi-viewer <file>` shows one image at its real size, or fitted to the window if it is larger; animated GIF and WebP play. The arrow keys step through the images beside it, in natural order, wrapping around at the ends. The wheel and `+`/`-` zoom, dragging pans, `0` fits to the window (it can enlarge) and `1` is the real size. `r` and `Shift+r` rotate it a quarter, on screen only. `F11`, `Ctrl+Enter` or a double click toggle full screen, and `Esc` leaves it.
 
 ## Planned
 
