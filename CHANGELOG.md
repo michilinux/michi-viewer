@@ -9,3 +9,4 @@
 - Zoom: the wheel (towards the cursor) and `+`/`-` zoom from 10 % to 1000 %, dragging pans, `0` fits to the window (it can enlarge) and `1` shows the real size. Every image opens at its real size, or fitted to the window if it is larger, and the zoom starts over with each one. The percentage shows in the lower right corner for five seconds after zooming with the wheel or `+`/`-`.
 - Rotation: `r` turns the image a quarter clockwise and `Shift+r` a quarter back. It only changes how it looks, and starts over with each image.
 - Full screen: `F11`, `Ctrl+Enter` or a double click toggle it, and `Esc` leaves it.
+- Drag and drop: a dropped file opens in the window, with its directory to step through; if several are dropped together, the first opens here and each of the others in a new window. winit has no drag and drop on Wayland, so this works only under X11 (`env -u WAYLAND_DISPLAY michi-viewer`).
