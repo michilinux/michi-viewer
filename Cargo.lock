@@ -1521,6 +1521,7 @@ dependencies = [
  "iced",
  "image",
  "jiff",
+ "kamadak-exif",
 ]
 
 [[package]]

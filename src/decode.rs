@@ -5,7 +5,8 @@ use std::path::Path;
 use std::time::Duration;
 
 use ::image::codecs::{gif::GifDecoder, webp::WebPDecoder};
-use ::image::{AnimationDecoder, ImageFormat};
+use ::image::metadata::Orientation;
+use ::image::{AnimationDecoder, DynamicImage, ImageDecoder, ImageFormat, ImageReader};
 use iced::widget::{image, svg};
 
 pub enum Picture {
@@ -49,12 +50,18 @@ fn decode(bytes: Vec<u8>, is_svg: bool) -> Result<Picture, String> {
     Ok(Picture::Raster(frames))
 }
 
+/// A picture that does not move, turned the way its EXIF orientation says, if it has one.
 fn still(bytes: &[u8]) -> Result<Vec<Frame>, String> {
-    let rgba = ::image::load_from_memory(bytes)
-        .map_err(|e| e.to_string())?
-        .into_rgba8();
+    let err = |e: ::image::ImageError| e.to_string();
+    let reader = ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .map_err(|e| e.to_string())?;
+    let mut decoder = reader.into_decoder().map_err(err)?;
+    let orientation = decoder.orientation().unwrap_or(Orientation::NoTransforms);
+    let mut picture = DynamicImage::from_decoder(decoder).map_err(err)?;
+    picture.apply_orientation(orientation);
     Ok(vec![Frame {
-        handle: handle(rgba),
+        handle: handle(picture.into_rgba8()),
         delay: Duration::ZERO,
     }])
 }
@@ -107,6 +114,22 @@ mod tests {
         };
         assert_eq!(frames.len(), 2);
         assert_eq!(frames[0].delay, DEFAULT_DELAY);
+    }
+
+    #[test]
+    fn a_photo_is_turned_by_its_exif_orientation() {
+        let size = |orientation: u16| {
+            let tag = crate::testing::field(exif::Tag::Orientation, exif::Value::Short(vec![orientation]));
+            let Ok(Picture::Raster(frames)) = decode(crate::testing::jpeg_with_exif(40, 20, &[tag]), false) else {
+                panic!("not a raster")
+            };
+            let image::Handle::Rgba { width, height, .. } = frames[0].handle else {
+                panic!("not rgba")
+            };
+            (width, height)
+        };
+        assert_eq!(size(1), (40, 20));
+        assert_eq!(size(6), (20, 40));
     }
 
     #[test]

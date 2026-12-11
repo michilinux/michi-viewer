@@ -2,6 +2,8 @@ mod decode;
 mod dir;
 mod info;
 mod surface;
+#[cfg(test)]
+mod testing;
 mod theme;
 
 use std::path::{Path, PathBuf};
