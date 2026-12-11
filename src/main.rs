@@ -1,5 +1,7 @@
 use iced::widget::{container, text};
-use iced::{Element, Length, Theme, window};
+use iced::{Element, Length, window};
+
+mod theme;
 
 #[derive(Default)]
 struct Viewer;
@@ -20,7 +22,8 @@ impl Viewer {
 fn main() -> iced::Result {
     iced::application(Viewer::default, Viewer::update, Viewer::view)
         .title("Image Viewer")
-        .theme(|_: &Viewer| Theme::Dark)
+        .theme(|_: &Viewer| theme::theme())
+        .default_font(theme::UI_FONT)
         .window(window::Settings {
             size: (900.0, 600.0).into(),
             platform_specific: window::settings::PlatformSpecific {
