@@ -27,11 +27,22 @@ pub struct Surface<'a, Message> {
     source: Source<'a>,
     key: usize,
     on_scale: fn(u32) -> Message,
+    on_double_click: Option<Message>,
 }
 
 impl<'a, Message> Surface<'a, Message> {
     pub fn new(source: Source<'a>, key: usize, on_scale: fn(u32) -> Message) -> Self {
-        Surface { source, key, on_scale }
+        Surface {
+            source,
+            key,
+            on_scale,
+            on_double_click: None,
+        }
+    }
+
+    pub fn on_double_click(mut self, message: Message) -> Self {
+        self.on_double_click = Some(message);
+        self
     }
 
     fn natural<Renderer>(&self, renderer: &Renderer) -> Size
@@ -57,6 +68,7 @@ struct State {
     offset: Vector,
     /// Where the cursor and the offset were when the drag began.
     grab: Option<(Point, Vector)>,
+    last_click: Option<mouse::Click>,
     /// Clockwise quarter turns, 0 to 3.
     quarter: u8,
     published: u32,
@@ -128,7 +140,7 @@ fn clamp(offset: Vector, picture: Size, view: Size) -> Vector {
     Vector::new(offset.x.clamp(-x, x), offset.y.clamp(-y, y))
 }
 
-impl<Message, Theme, Renderer> Widget<Message, Theme, Renderer> for Surface<'_, Message>
+impl<Message: Clone, Theme, Renderer> Widget<Message, Theme, Renderer> for Surface<'_, Message>
 where
     Renderer: raster::Renderer<Handle = image::Handle> + vector::Renderer,
 {
@@ -184,6 +196,13 @@ where
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Left)) => {
                 if let Some(point) = cursor.position_over(bounds) {
                     state.grab = Some((point, state.offset));
+                    let click = mouse::Click::new(point, mouse::Button::Left, state.last_click);
+                    state.last_click = Some(click);
+                    if click.kind() == mouse::click::Kind::Double
+                        && let Some(message) = &self.on_double_click
+                    {
+                        shell.publish(message.clone());
+                    }
                     shell.capture_event();
                 }
             }
@@ -296,7 +315,7 @@ where
     }
 }
 
-impl<'a, Message: 'a, Theme, Renderer> From<Surface<'a, Message>> for Element<'a, Message, Theme, Renderer>
+impl<'a, Message: Clone + 'a, Theme, Renderer> From<Surface<'a, Message>> for Element<'a, Message, Theme, Renderer>
 where
     Renderer: raster::Renderer<Handle = image::Handle> + vector::Renderer,
 {
