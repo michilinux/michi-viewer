@@ -68,11 +68,11 @@ impl Viewer {
         match message {
             Message::NextFrame => self.frame += 1,
             Message::Step(by) => {
-                // ponytail: stops at the first and last image; wrapping around is one `rem_euclid` away
-                let index = self
-                    .index
-                    .saturating_add_signed(by)
-                    .min(self.files.len().saturating_sub(1));
+                let len = self.files.len() as isize;
+                if len == 0 {
+                    return;
+                }
+                let index = (self.index as isize + by).rem_euclid(len) as usize;
                 if index != self.index {
                     self.index = index;
                     self.load();
