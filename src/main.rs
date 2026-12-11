@@ -35,6 +35,8 @@ struct Viewer {
     /// The data of the shown file, and whether its side panel is open.
     info: Option<info::Info>,
     show_info: bool,
+    /// Physical pixels per logical pixel of the window; 2.0 on a screen scaled to 200 %.
+    scale_factor: f32,
 }
 
 #[derive(Debug, Clone)]
@@ -48,6 +50,8 @@ enum Message {
     ExitFullscreen,
     /// Files are over the window, or left it.
     ToggleInfo,
+    WindowOpened(window::Id),
+    ScaleFactor(f32),
     OpenDialog,
     /// What the open dialog returned; `None` if it was cancelled.
     Opened(Option<PathBuf>),
@@ -70,6 +74,7 @@ impl Viewer {
             first_drop: true,
             info: None,
             show_info: false,
+            scale_factor: 1.0,
         };
         if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
             viewer.open(&path);
@@ -138,6 +143,8 @@ impl Viewer {
                     });
             }
             Message::ToggleInfo => self.show_info = !self.show_info,
+            Message::WindowOpened(id) => return window::scale_factor(id).map(Message::ScaleFactor),
+            Message::ScaleFactor(factor) => self.scale_factor = factor,
             Message::OpenDialog => return Task::perform(pick(), Message::Opened),
             Message::Opened(path) => {
                 if let Some(path) = path {
@@ -218,7 +225,9 @@ impl Viewer {
             Some(_) => time::every(Duration::from_millis(250)).map(Message::Tick),
             None => Subscription::none(),
         };
-        let drops = window::events().filter_map(|(_, event)| match event {
+        let drops = window::events().filter_map(|(id, event)| match event {
+            window::Event::Opened { .. } => Some(Message::WindowOpened(id)),
+            window::Event::Rescaled(factor) => Some(Message::ScaleFactor(factor)),
             window::Event::FileHovered(_) => Some(Message::DropHover(true)),
             window::Event::FilesHoveredLeft => Some(Message::DropHover(false)),
             window::Event::FileDropped(path) => Some(Message::Dropped(path)),
@@ -238,7 +247,9 @@ impl Viewer {
             }
             None => return container(text("Ctrl+O to open an image")).center(Length::Fill).into(),
         };
-        let surface = Surface::new(source, self.generation, Message::Zoomed).on_double_click(Message::ToggleFullscreen);
+        let surface = Surface::new(source, self.generation, Message::Zoomed)
+            .scale_factor(self.scale_factor)
+            .on_double_click(Message::ToggleFullscreen);
         let mut layers = vec![Element::from(surface)];
         if self.label_until.is_some() {
             let label = container(text(format!("{}%", self.percent)).size(13))
