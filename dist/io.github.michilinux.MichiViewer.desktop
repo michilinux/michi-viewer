@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Image Viewer
+GenericName=Image Viewer
+Comment=View and browse images
+Exec=michi-viewer %F
+Icon=io.github.michilinux.MichiViewer
+Terminal=false
+StartupNotify=true
+StartupWMClass=io.github.michilinux.MichiViewer
+Categories=Graphics;Viewer;
+Keywords=image;picture;photo;viewer;
