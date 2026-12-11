@@ -13,7 +13,7 @@ use iced::{Element, Length, Subscription, Task, border, time, window};
 use surface::{Source, Surface};
 
 /// How long the zoom label stays after the last zoom.
-const LABEL_TIME: Duration = Duration::from_secs(2);
+const LABEL_TIME: Duration = Duration::from_secs(5);
 
 struct Viewer {
     /// The images in the opened file's directory, in natural order, and which one is shown.
