@@ -84,11 +84,11 @@ impl Viewer {
     fn subscription(&self) -> Subscription<Message> {
         let keys = keyboard::listen().filter_map(|event| match event {
             keyboard::Event::KeyPressed {
-                key: Key::Named(Named::ArrowRight),
+                key: Key::Named(Named::ArrowRight | Named::ArrowDown),
                 ..
             } => Some(Message::Step(1)),
             keyboard::Event::KeyPressed {
-                key: Key::Named(Named::ArrowLeft),
+                key: Key::Named(Named::ArrowLeft | Named::ArrowUp),
                 ..
             } => Some(Message::Step(-1)),
             _ => None,
