@@ -1,6 +1,7 @@
 use iced::widget::{container, text};
 use iced::{Element, Length, window};
 
+mod decode;
 mod theme;
 
 #[derive(Default)]
