@@ -8,7 +8,7 @@ interface, Hack for technical data, Wayland and XDG.
 
 Functionally it follows [qView](https://github.com/jurplel/qView); no code is taken from it.
 
-**Status:** early. `michi-viewer <file>` shows one image, fit to the window; animated GIF and WebP play. There is no navigation, zoom or other control yet.
+**Status:** early. `michi-viewer <file>` shows one image, fit to the window; animated GIF and WebP play. Left and right arrows step through the images beside it, in natural order. There is no zoom or other control yet.
 
 ## Planned
 
