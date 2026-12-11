@@ -8,7 +8,7 @@ use std::path::PathBuf;
 use decode::Picture;
 use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{container, stack, text};
-use iced::{Element, Length, Subscription, border, time, window};
+use iced::{Element, Length, Subscription, Task, border, time, window};
 use surface::{Source, Surface};
 
 struct Viewer {
@@ -27,6 +27,8 @@ struct Viewer {
 enum Message {
     NextFrame,
     Scale(u32),
+    ToggleFullscreen,
+    ExitFullscreen,
     /// +1 for the next image, -1 for the previous one.
     Step(isize),
 }
@@ -74,14 +76,31 @@ impl Viewer {
         }
     }
 
-    fn update(&mut self, message: Message) {
+    fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::NextFrame => self.frame += 1,
             Message::Scale(percent) => self.percent = percent,
+            Message::ToggleFullscreen => {
+                return window::oldest()
+                    .and_then(|id| window::mode(id).map(move |mode| (id, mode)))
+                    .then(|(id, mode)| {
+                        window::set_mode(
+                            id,
+                            if mode == window::Mode::Fullscreen {
+                                window::Mode::Windowed
+                            } else {
+                                window::Mode::Fullscreen
+                            },
+                        )
+                    });
+            }
+            Message::ExitFullscreen => {
+                return window::oldest().and_then(|id| window::set_mode(id, window::Mode::Windowed));
+            }
             Message::Step(by) => {
                 let len = self.files.len() as isize;
                 if len == 0 {
-                    return;
+                    return Task::none();
                 }
                 let index = (self.index as isize + by).rem_euclid(len) as usize;
                 if index != self.index {
@@ -90,6 +109,7 @@ impl Viewer {
                 }
             }
         }
+        Task::none()
     }
 
     fn subscription(&self) -> Subscription<Message> {
@@ -102,6 +122,19 @@ impl Viewer {
                 key: Key::Named(Named::ArrowLeft | Named::ArrowUp),
                 ..
             } => Some(Message::Step(-1)),
+            keyboard::Event::KeyPressed {
+                key: Key::Named(Named::F11),
+                ..
+            } => Some(Message::ToggleFullscreen),
+            keyboard::Event::KeyPressed {
+                key: Key::Named(Named::Enter),
+                modifiers,
+                ..
+            } if modifiers.control() => Some(Message::ToggleFullscreen),
+            keyboard::Event::KeyPressed {
+                key: Key::Named(Named::Escape),
+                ..
+            } => Some(Message::ExitFullscreen),
             _ => None,
         });
         let animation = match &self.picture {
@@ -133,7 +166,7 @@ impl Viewer {
                 ..Default::default()
             });
         stack![
-            Surface::new(source, self.generation, Message::Scale),
+            Surface::new(source, self.generation, Message::Scale).on_double_click(Message::ToggleFullscreen),
             container(label)
                 .align_right(Length::Fill)
                 .align_bottom(Length::Fill)
