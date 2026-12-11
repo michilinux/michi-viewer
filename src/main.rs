@@ -48,6 +48,9 @@ enum Message {
     ExitFullscreen,
     /// Files are over the window, or left it.
     ToggleInfo,
+    OpenDialog,
+    /// What the open dialog returned; `None` if it was cancelled.
+    Opened(Option<PathBuf>),
     DropHover(bool),
     Dropped(PathBuf),
     /// +1 for the next image, -1 for the previous one.
@@ -135,6 +138,12 @@ impl Viewer {
                     });
             }
             Message::ToggleInfo => self.show_info = !self.show_info,
+            Message::OpenDialog => return Task::perform(pick(), Message::Opened),
+            Message::Opened(path) => {
+                if let Some(path) = path {
+                    self.open(&path);
+                }
+            }
             Message::DropHover(over) => self.first_drop = over || self.first_drop,
             Message::Dropped(path) => {
                 if self.first_drop {
@@ -189,6 +198,11 @@ impl Viewer {
                 Some(Message::ToggleInfo)
             }
             keyboard::Event::KeyPressed {
+                modified_key: Key::Character(key),
+                modifiers,
+                ..
+            } if key.eq_ignore_ascii_case("o") && modifiers.control() && !modifiers.alt() => Some(Message::OpenDialog),
+            keyboard::Event::KeyPressed {
                 key: Key::Named(Named::Escape),
                 ..
             } => Some(Message::ExitFullscreen),
@@ -222,7 +236,7 @@ impl Viewer {
                     .center(Length::Fill)
                     .into();
             }
-            None => return container(text("michi-viewer <image>")).center(Length::Fill).into(),
+            None => return container(text("Ctrl+O to open an image")).center(Length::Fill).into(),
         };
         let surface = Surface::new(source, self.generation, Message::Zoomed).on_double_click(Message::ToggleFullscreen);
         let mut layers = vec![Element::from(surface)];
@@ -249,6 +263,15 @@ impl Viewer {
             _ => picture.into(),
         }
     }
+}
+
+/// The desktop's file chooser, through the portal, showing the supported images.
+async fn pick() -> Option<PathBuf> {
+    rfd::AsyncFileDialog::new()
+        .add_filter("Images", &dir::EXTENSIONS)
+        .pick_file()
+        .await
+        .map(|file| file.path().to_path_buf())
 }
 
 /// Opens `path` in a new instance of this program.
