@@ -1,13 +1,15 @@
 mod decode;
 mod dir;
+mod surface;
 mod theme;
 
 use std::path::PathBuf;
 
 use decode::Picture;
 use iced::keyboard::{self, Key, key::Named};
-use iced::widget::{container, image, svg, text};
-use iced::{ContentFit, Element, Length, Subscription, time, window};
+use iced::widget::{container, stack, text};
+use iced::{Element, Length, Subscription, border, time, window};
+use surface::{Source, Surface};
 
 struct Viewer {
     /// The images in the opened file's directory, in natural order, and which one is shown.
@@ -15,11 +17,16 @@ struct Viewer {
     index: usize,
     picture: Option<Result<Picture, String>>,
     frame: usize,
+    /// Changes with every picture, so the zoom starts over.
+    generation: usize,
+    /// The zoom, in percent of the real size, as the picture area last reported it.
+    percent: u32,
 }
 
 #[derive(Debug, Clone)]
 enum Message {
     NextFrame,
+    Scale(u32),
     /// +1 for the next image, -1 for the previous one.
     Step(isize),
 }
@@ -31,6 +38,8 @@ impl Viewer {
             index: 0,
             picture: None,
             frame: 0,
+            generation: 0,
+            percent: 100,
         };
         if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
             viewer.files = dir::images_beside(&path);
@@ -46,6 +55,7 @@ impl Viewer {
 
     fn load(&mut self) {
         self.frame = 0;
+        self.generation += 1;
         self.picture = self.files.get(self.index).map(|p| decode::open(p));
     }
 
@@ -67,6 +77,7 @@ impl Viewer {
     fn update(&mut self, message: Message) {
         match message {
             Message::NextFrame => self.frame += 1,
+            Message::Scale(percent) => self.percent = percent,
             Message::Step(by) => {
                 let len = self.files.len() as isize;
                 if len == 0 {
@@ -103,20 +114,32 @@ impl Viewer {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        match &self.picture {
-            Some(Ok(Picture::Raster(frames))) => {
-                container(image(&frames[self.frame % frames.len()].handle).content_fit(ContentFit::Contain))
+        let source = match &self.picture {
+            Some(Ok(Picture::Raster(frames))) => Source::Raster(&frames[self.frame % frames.len()].handle),
+            Some(Ok(Picture::Svg(handle))) => Source::Svg(handle),
+            Some(Err(e)) => {
+                return container(text(format!("{}: {e}", self.name())).color(theme::ERROR))
                     .center(Length::Fill)
-                    .into()
+                    .into();
             }
-            Some(Ok(Picture::Svg(handle))) => container(svg(handle.clone()).content_fit(ContentFit::Contain))
-                .center(Length::Fill)
-                .into(),
-            Some(Err(e)) => container(text(format!("{}: {e}", self.name())).color(theme::ERROR))
-                .center(Length::Fill)
-                .into(),
-            None => container(text("michi-viewer <image>")).center(Length::Fill).into(),
-        }
+            None => return container(text("michi-viewer <image>")).center(Length::Fill).into(),
+        };
+        let label = container(text(format!("{}%", self.percent)).size(12))
+            .padding([2, 8])
+            .style(|_| container::Style {
+                text_color: Some(theme::TEXT_SECONDARY),
+                background: Some(theme::SURFACE.into()),
+                border: border::rounded(4),
+                ..Default::default()
+            });
+        stack![
+            Surface::new(source, self.generation, Message::Scale),
+            container(label)
+                .align_right(Length::Fill)
+                .align_bottom(Length::Fill)
+                .padding(8),
+        ]
+        .into()
     }
 }
 
