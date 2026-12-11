@@ -4,7 +4,9 @@ use iced::theme::Palette;
 use iced::{Color, Font, Theme};
 
 pub const BACKGROUND: Color = Color::from_rgb8(0x16, 0x16, 0x16);
+pub const SURFACE: Color = Color::from_rgb8(0x28, 0x28, 0x28);
 pub const TEXT: Color = Color::from_rgb8(0xF2, 0xF4, 0xF8);
+pub const TEXT_SECONDARY: Color = Color::from_rgb8(0xDF, 0xDF, 0xE0);
 pub const ORANGE: Color = Color::from_rgb8(0xFF, 0x9F, 0x43);
 pub const ERROR: Color = Color::from_rgb8(0xEE, 0x53, 0x96);
 pub const SUCCESS: Color = Color::from_rgb8(0x25, 0xBE, 0x6A);
