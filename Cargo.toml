@@ -1,0 +1,12 @@
+[package]
+name = "michi-viewer"
+version = "0.1.0-dev"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+iced = { version = "0.14", default-features = false, features = ["tiny-skia", "svg", "wayland", "x11", "thread-pool"] }
+
+[profile.release]
+lto = true
+strip = true
