@@ -14,3 +14,4 @@
 - EXIF: photos open turned the way their orientation says. The information panel shows, under a separator, the camera, lens, capture date, exposure and location the image has, and nothing for what it lacks; an image without EXIF shows no separator.
 - Open: `Ctrl+O` opens the desktop's file chooser, through the XDG portal, showing the supported images. The chosen file opens with its directory to step through. With no image open, the window says so.
 - The desktop entry lists PNG, JPEG, WebP, GIF, BMP and SVG, so the viewer shows up in "Open with" and can be set as the default for them.
+- The symbolic icon is installed with the package, for notifications and trays.
