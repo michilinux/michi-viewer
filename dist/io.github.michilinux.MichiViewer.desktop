@@ -10,3 +10,4 @@ StartupNotify=true
 StartupWMClass=io.github.michilinux.MichiViewer
 Categories=Graphics;Viewer;
 Keywords=image;picture;photo;viewer;
+MimeType=image/png;image/jpeg;image/webp;image/gif;image/bmp;image/svg+xml;
