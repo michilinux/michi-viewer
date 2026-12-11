@@ -1,7 +1,7 @@
 //! The area that draws the picture and handles zoom and pan.
 //!
-//! The picture starts at its real size. The wheel and `+` and `-` zoom, dragging pans, `0` fits it to the
-//! area, which can enlarge it, and `1` goes back to real size. A new `key` resets all of it. The zoom is reported as a percentage through
+//! The picture starts at its real size, or fitted to the area if it is larger. The wheel and `+` and `-` zoom, dragging pans, `0` fits it to the
+//! area, even if that enlarges it, and `1` goes back to real size. A new `key` resets all of it. The zoom is reported as a percentage through
 //! `on_scale`, whose value is relative to the picture's real size.
 
 use iced::advanced::image::{self as raster, Image};
@@ -50,6 +50,8 @@ struct State {
     key: Option<usize>,
     /// `None` is fitted to the area.
     scale: Option<f32>,
+    /// When fitted, never above real size: how a picture opens.
+    shrink_only: bool,
     /// Where the picture's centre is, from the area's centre.
     offset: Vector,
     /// Where the cursor and the offset were when the drag began.
@@ -62,14 +64,17 @@ impl State {
     fn new(key: usize) -> Self {
         State {
             key: Some(key),
-            scale: Some(1.0),
+            shrink_only: true,
             published: u32::MAX,
             ..State::default()
         }
     }
 
     fn scale(&self, natural: Size, view: Size) -> f32 {
-        self.scale.unwrap_or_else(|| fit(natural, view))
+        self.scale.unwrap_or_else(|| {
+            let fitted = fit(natural, view);
+            if self.shrink_only { fitted.min(1.0) } else { fitted }
+        })
     }
 
     /// Zooms by `factor`, keeping the point `anchor` (from the area's centre) where it is.
@@ -181,7 +186,7 @@ where
                 match key.as_str() {
                     "+" => state.zoom_by(STEP, Vector::ZERO, natural, view),
                     "-" => state.zoom_by(1.0 / STEP, Vector::ZERO, natural, view),
-                    "0" => (state.scale, state.offset) = (None, Vector::ZERO),
+                    "0" => (state.scale, state.offset, state.shrink_only) = (None, Vector::ZERO, false),
                     "1" => state.zoom_to(1.0, Vector::ZERO, natural, view),
                     _ => return,
                 }
@@ -283,9 +288,11 @@ mod tests {
     const VIEW: Size = Size::new(50.0, 50.0);
 
     #[test]
-    fn it_starts_at_real_size_and_zero_fits() {
-        assert_eq!(State::new(0).scale(NATURAL, VIEW), 1.0);
-        assert_eq!(State::default().scale(NATURAL, VIEW), 0.5);
+    fn it_opens_at_real_size_unless_larger_and_zero_may_enlarge() {
+        let small = Size::new(20.0, 20.0);
+        assert_eq!(State::new(0).scale(small, VIEW), 1.0);
+        assert_eq!(State::new(0).scale(NATURAL, VIEW), 0.5);
+        assert_eq!(State::default().scale(small, VIEW), 2.5);
     }
 
     #[test]
