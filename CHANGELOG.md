@@ -8,3 +8,4 @@
 - Arrows (left and up: previous, right and down: next) step through the images in the same directory, in natural order (`img2` before `img10`), and wrap around at the ends. The title shows the position.
 - Zoom: the wheel (towards the cursor) and `+`/`-` zoom from 10 % to 1000 %, dragging pans, `0` fits to the window (it can enlarge) and `1` shows the real size. Every image opens at its real size, or fitted to the window if it is larger, and the zoom starts over with each one, and shows in the lower right corner.
 - Rotation: `r` turns the image a quarter clockwise and `Shift+r` a quarter back. It only changes how it looks, and starts over with each image.
+- Full screen: `F11`, `Ctrl+Enter` or a double click toggle it, and `Esc` leaves it.
