@@ -4,12 +4,16 @@ mod surface;
 mod theme;
 
 use std::path::PathBuf;
+use std::time::{Duration, Instant};
 
 use decode::Picture;
 use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{container, stack, text};
 use iced::{Element, Length, Subscription, Task, border, time, window};
 use surface::{Source, Surface};
+
+/// How long the zoom label stays after the last zoom.
+const LABEL_TIME: Duration = Duration::from_secs(2);
 
 struct Viewer {
     /// The images in the opened file's directory, in natural order, and which one is shown.
@@ -19,14 +23,18 @@ struct Viewer {
     frame: usize,
     /// Changes with every picture, so the zoom starts over.
     generation: usize,
-    /// The zoom, in percent of the real size, as the picture area last reported it.
+    /// The zoom the user last set, in percent of the real size, and when its label goes away.
     percent: u32,
+    label_until: Option<Instant>,
 }
 
 #[derive(Debug, Clone)]
 enum Message {
     NextFrame,
-    Scale(u32),
+    /// The user zoomed to this percentage.
+    Zoomed(u32),
+    /// Time passing, to take the zoom label away.
+    Tick(Instant),
     ToggleFullscreen,
     ExitFullscreen,
     /// +1 for the next image, -1 for the previous one.
@@ -42,6 +50,7 @@ impl Viewer {
             frame: 0,
             generation: 0,
             percent: 100,
+            label_until: None,
         };
         if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
             viewer.files = dir::images_beside(&path);
@@ -57,6 +66,7 @@ impl Viewer {
 
     fn load(&mut self) {
         self.frame = 0;
+        self.label_until = None;
         self.generation += 1;
         self.picture = self.files.get(self.index).map(|p| decode::open(p));
     }
@@ -79,7 +89,15 @@ impl Viewer {
     fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::NextFrame => self.frame += 1,
-            Message::Scale(percent) => self.percent = percent,
+            Message::Zoomed(percent) => {
+                self.percent = percent;
+                self.label_until = Some(Instant::now() + LABEL_TIME);
+            }
+            Message::Tick(now) => {
+                if self.label_until.is_some_and(|until| now >= until) {
+                    self.label_until = None;
+                }
+            }
             Message::ToggleFullscreen => {
                 return window::oldest()
                     .and_then(|id| window::mode(id).map(move |mode| (id, mode)))
@@ -143,7 +161,11 @@ impl Viewer {
             }
             _ => Subscription::none(),
         };
-        Subscription::batch([keys, animation])
+        let label = match self.label_until {
+            Some(_) => time::every(Duration::from_millis(250)).map(Message::Tick),
+            None => Subscription::none(),
+        };
+        Subscription::batch([keys, animation, label])
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -157,22 +179,26 @@ impl Viewer {
             }
             None => return container(text("michi-viewer <image>")).center(Length::Fill).into(),
         };
-        let label = container(text(format!("{}%", self.percent)).size(12))
-            .padding([2, 8])
-            .style(|_| container::Style {
-                text_color: Some(theme::TEXT_SECONDARY),
-                background: Some(theme::SURFACE.into()),
-                border: border::rounded(4),
-                ..Default::default()
-            });
-        stack![
-            Surface::new(source, self.generation, Message::Scale).on_double_click(Message::ToggleFullscreen),
-            container(label)
-                .align_right(Length::Fill)
-                .align_bottom(Length::Fill)
-                .padding(8),
-        ]
-        .into()
+        let surface = Surface::new(source, self.generation, Message::Zoomed).on_double_click(Message::ToggleFullscreen);
+        let mut layers = vec![Element::from(surface)];
+        if self.label_until.is_some() {
+            let label = container(text(format!("{}%", self.percent)).size(13))
+                .padding([2, 8])
+                .style(|_| container::Style {
+                    text_color: Some(theme::TEXT_SECONDARY),
+                    background: Some(theme::SURFACE.into()),
+                    border: border::rounded(4),
+                    ..Default::default()
+                });
+            layers.push(
+                container(label)
+                    .align_right(Length::Fill)
+                    .align_bottom(Length::Fill)
+                    .padding(8)
+                    .into(),
+            );
+        }
+        stack(layers).into()
     }
 }
 
