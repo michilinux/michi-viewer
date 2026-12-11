@@ -30,6 +30,8 @@ pub struct Surface<'a, Message> {
     key: usize,
     on_zoom: fn(u32) -> Message,
     on_double_click: Option<Message>,
+    /// Physical pixels per logical pixel of the window, so that real size means one picture pixel per screen pixel.
+    scale_factor: f32,
 }
 
 impl<'a, Message> Surface<'a, Message> {
@@ -39,7 +41,13 @@ impl<'a, Message> Surface<'a, Message> {
             key,
             on_zoom,
             on_double_click: None,
+            scale_factor: 1.0,
         }
+    }
+
+    pub fn scale_factor(mut self, scale_factor: f32) -> Self {
+        self.scale_factor = scale_factor;
+        self
     }
 
     pub fn on_double_click(mut self, message: Message) -> Self {
@@ -55,8 +63,17 @@ impl<'a, Message> Surface<'a, Message> {
             Source::Raster(handle) => renderer.measure_image(handle).unwrap_or_default(),
             Source::Svg(handle) => renderer.measure_svg(handle),
         };
-        Size::new(size.width.max(1) as f32, size.height.max(1) as f32)
+        logical(
+            Size::new(size.width.max(1) as f32, size.height.max(1) as f32),
+            self.scale_factor,
+        )
     }
+}
+
+/// A size in screen pixels as the logical size that covers it, on a window drawn `scale_factor` times larger.
+fn logical(size: Size, scale_factor: f32) -> Size {
+    let factor = scale_factor.max(0.1);
+    Size::new(size.width / factor, size.height / factor)
 }
 
 #[derive(Default)]
@@ -330,6 +347,12 @@ mod tests {
 
     const NATURAL: Size = Size::new(100.0, 100.0);
     const VIEW: Size = Size::new(50.0, 50.0);
+
+    #[test]
+    fn real_size_is_one_picture_pixel_per_screen_pixel() {
+        assert_eq!(logical(Size::new(960.0, 540.0), 2.0), Size::new(480.0, 270.0));
+        assert_eq!(logical(Size::new(960.0, 540.0), 1.0), Size::new(960.0, 540.0));
+    }
 
     #[test]
     fn it_opens_at_real_size_unless_larger_and_zero_may_enlarge() {
