@@ -115,28 +115,24 @@ fn coordinate(exif: &exif::Exif, value: exif::Tag, reference: exif::Tag) -> Opti
 /// The rows to show, only for what the image has.
 fn exif_rows(exif: &exif::Exif) -> Vec<(&'static str, String)> {
     use exif::Tag;
-    let mut rows = Vec::new();
-    let (make, model) = (ascii(exif, Tag::Make), ascii(exif, Tag::Model));
-    let camera = match (make, model) {
-        // models often repeat the make: "Canon" and "Canon EOS 5D"
-        (Some(make), Some(model)) if model.starts_with(&make) => Some(model),
-        (Some(make), Some(model)) => Some(format!("{make} {model}")),
-        (make, model) => make.or(model),
-    };
-    rows.extend(camera.map(|c| ("Camera", c)));
-    rows.extend(ascii(exif, Tag::LensModel).map(|l| ("Lens", l)));
-    // EXIF writes dates as 2024:03:05 14:22:11
-    rows.extend(ascii(exif, Tag::DateTimeOriginal).map(|d| ("Captured", d.replacen(':', "-", 2))));
-    let exposure = [
-        shown(exif, Tag::ExposureTime),
-        shown(exif, Tag::FNumber),
-        shown(exif, Tag::PhotographicSensitivity).map(|iso| format!("ISO {iso}")),
-        shown(exif, Tag::FocalLength),
+    let found = [
+        ("Make", ascii(exif, Tag::Make)),
+        ("Model", ascii(exif, Tag::Model)),
+        ("Lens", ascii(exif, Tag::LensModel)),
+        // EXIF writes dates as 2024:03:05 14:22:11
+        (
+            "Captured",
+            ascii(exif, Tag::DateTimeOriginal).map(|d| d.replacen(':', "-", 2)),
+        ),
+        ("Exposure", shown(exif, Tag::ExposureTime)),
+        ("Aperture", shown(exif, Tag::FNumber)),
+        ("ISO", shown(exif, Tag::PhotographicSensitivity)),
+        ("Focal length", shown(exif, Tag::FocalLength)),
     ];
-    let exposure: Vec<String> = exposure.into_iter().flatten().collect();
-    if !exposure.is_empty() {
-        rows.push(("Exposure", exposure.join(", ")));
-    }
+    let mut rows: Vec<_> = found
+        .into_iter()
+        .filter_map(|(label, value)| Some((label, value?)))
+        .collect();
     if let (Some((lat, ns)), Some((lon, ew))) = (
         coordinate(exif, Tag::GPSLatitude, Tag::GPSLatitudeRef),
         coordinate(exif, Tag::GPSLongitude, Tag::GPSLongitudeRef),
@@ -260,9 +256,13 @@ mod tests {
         assert_eq!(
             rows,
             [
-                ("Camera", "Canon EOS 5D".to_string()),
+                ("Make", "Canon".to_string()),
+                ("Model", "Canon EOS 5D".to_string()),
                 ("Captured", "2024-03-05 14:22:11".to_string()),
-                ("Exposure", "1/250 s, f/2.8, ISO 200, 35 mm".to_string()),
+                ("Exposure", "1/250 s".to_string()),
+                ("Aperture", "f/2.8".to_string()),
+                ("ISO", "200".to_string()),
+                ("Focal length", "35 mm".to_string()),
                 ("Location", "40.44611° N, 79.99889° W".to_string()),
             ]
         );
