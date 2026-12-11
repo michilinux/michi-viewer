@@ -10,3 +10,4 @@
 - Rotation: `r` turns the image a quarter clockwise and `Shift+r` a quarter back. It only changes how it looks, and starts over with each image.
 - Full screen: `F11`, `Ctrl+Enter` or a double click toggle it, and `Esc` leaves it.
 - Drag and drop: a dropped file opens in the window, with its directory to step through; if several are dropped together, the first opens here and each of the others in a new window. winit has no drag and drop on Wayland, so this works only under X11 (`env -u WAYLAND_DISPLAY michi-viewer`).
+- Information: `I` opens a side panel on the right with the file's name, format, dimensions in pixels, size and modification date, in Hack. SVG has no pixel size, so it shows "Vector".
