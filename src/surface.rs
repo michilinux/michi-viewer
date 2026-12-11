@@ -1,9 +1,11 @@
 //! The area that draws the picture and handles zoom and pan.
 //!
-//! The picture starts at its real size, or fitted to the area if it is larger. The wheel and `+` and `-` zoom, dragging pans, `0` fits it to the
-//! area, even if that enlarges it, and `1` goes back to real size.
-//! `r` turns it a quarter clockwise and `Shift+r` a quarter back; it only changes how it looks. A new `key` resets all of it. The zoom is reported as a percentage through
-//! `on_scale`, whose value is relative to the picture's real size.
+//! The picture starts at its real size, or fitted to the area if it is larger. The wheel and `+` and `-` zoom,
+//! dragging pans, `0` fits it to the area, even if that enlarges it, and `1` goes back to real size.
+//! `r` turns it a quarter clockwise and `Shift+r` a quarter back; it only changes how it looks.
+//! A new `key` resets all of it.
+//!
+//! `on_zoom` gets the zoom, in percent of the real size, each time the wheel or `+` and `-` change it.
 
 use iced::advanced::image::{self as raster, Image};
 use iced::advanced::svg::{self as vector, Svg};
@@ -11,7 +13,7 @@ use iced::advanced::widget::{Tree, tree};
 use iced::advanced::{Clipboard, Layout, Shell, Widget, layout, mouse, renderer};
 use iced::keyboard::{self, Key};
 use iced::widget::{image, svg};
-use iced::{Element, Event, Length, Point, Radians, Rectangle, Size, Vector, border, window};
+use iced::{Element, Event, Length, Point, Radians, Rectangle, Size, Vector, border};
 
 /// A step of the wheel or of a key, as a factor.
 const STEP: f32 = 1.25;
@@ -26,16 +28,16 @@ pub enum Source<'a> {
 pub struct Surface<'a, Message> {
     source: Source<'a>,
     key: usize,
-    on_scale: fn(u32) -> Message,
+    on_zoom: fn(u32) -> Message,
     on_double_click: Option<Message>,
 }
 
 impl<'a, Message> Surface<'a, Message> {
-    pub fn new(source: Source<'a>, key: usize, on_scale: fn(u32) -> Message) -> Self {
+    pub fn new(source: Source<'a>, key: usize, on_zoom: fn(u32) -> Message) -> Self {
         Surface {
             source,
             key,
-            on_scale,
+            on_zoom,
             on_double_click: None,
         }
     }
@@ -71,16 +73,13 @@ struct State {
     last_click: Option<mouse::Click>,
     /// Clockwise quarter turns, 0 to 3.
     quarter: u8,
-    published: u32,
 }
 
 impl State {
-    /// `published` is `u32::MAX` so that the next redraw reports the zoom of the new picture.
     fn new(key: usize) -> Self {
         State {
             key: Some(key),
             shrink_only: true,
-            published: u32::MAX,
             ..State::default()
         }
     }
@@ -98,6 +97,10 @@ impl State {
     fn turn(&mut self, quarters: u8) {
         self.quarter = (self.quarter + quarters) % 4;
         self.offset = Vector::ZERO;
+    }
+
+    fn percent(&self, natural: Size, view: Size) -> u32 {
+        (self.scale(natural, view) * 100.0).round() as u32
     }
 
     fn scale(&self, natural: Size, view: Size) -> f32 {
@@ -189,6 +192,7 @@ where
                 if y != 0.0 {
                     let factor = if y > 0.0 { STEP } else { 1.0 / STEP };
                     state.zoom_by(factor, point - bounds.center(), natural, view);
+                    shell.publish((self.on_zoom)(state.percent(natural, view)));
                     shell.request_redraw();
                     shell.capture_event();
                 }
@@ -229,15 +233,11 @@ where
                     "R" => state.turn(3),
                     _ => return,
                 }
+                if matches!(key.as_str(), "+" | "-") {
+                    shell.publish((self.on_zoom)(state.percent(natural, view)));
+                }
                 shell.request_redraw();
                 shell.capture_event();
-            }
-            Event::Window(window::Event::RedrawRequested(_)) => {
-                let percent = (state.scale(natural, view) * 100.0).round() as u32;
-                if percent != state.published {
-                    state.published = percent;
-                    shell.publish((self.on_scale)(percent));
-                }
             }
             _ => {}
         }
