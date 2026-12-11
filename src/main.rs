@@ -1,5 +1,6 @@
 mod decode;
 mod dir;
+mod info;
 mod surface;
 mod theme;
 
@@ -9,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use decode::Picture;
 use iced::keyboard::{self, Key, key::Named};
-use iced::widget::{container, stack, text};
+use iced::widget::{container, row, stack, text};
 use iced::{Element, Length, Subscription, Task, border, time, window};
 use surface::{Source, Surface};
 
@@ -29,6 +30,9 @@ struct Viewer {
     label_until: Option<Instant>,
     /// The next file dropped is the first of its drop, so it opens here and the rest open in new windows.
     first_drop: bool,
+    /// The data of the shown file, and whether its side panel is open.
+    info: Option<info::Info>,
+    show_info: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -41,6 +45,7 @@ enum Message {
     ToggleFullscreen,
     ExitFullscreen,
     /// Files are over the window, or left it.
+    ToggleInfo,
     DropHover(bool),
     Dropped(PathBuf),
     /// +1 for the next image, -1 for the previous one.
@@ -58,6 +63,8 @@ impl Viewer {
             percent: 100,
             label_until: None,
             first_drop: true,
+            info: None,
+            show_info: false,
         };
         if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
             viewer.open(&path);
@@ -79,6 +86,7 @@ impl Viewer {
     fn load(&mut self) {
         self.frame = 0;
         self.label_until = None;
+        self.info = self.files.get(self.index).map(|p| info::read(p));
         self.generation += 1;
         self.picture = self.files.get(self.index).map(|p| decode::open(p));
     }
@@ -124,6 +132,7 @@ impl Viewer {
                         )
                     });
             }
+            Message::ToggleInfo => self.show_info = !self.show_info,
             Message::DropHover(over) => self.first_drop = over || self.first_drop,
             Message::Dropped(path) => {
                 if self.first_drop {
@@ -170,6 +179,13 @@ impl Viewer {
                 modifiers,
                 ..
             } if modifiers.control() => Some(Message::ToggleFullscreen),
+            keyboard::Event::KeyPressed {
+                modified_key: Key::Character(key),
+                modifiers,
+                ..
+            } if key.eq_ignore_ascii_case("i") && !modifiers.control() && !modifiers.alt() && !modifiers.logo() => {
+                Some(Message::ToggleInfo)
+            }
             keyboard::Event::KeyPressed {
                 key: Key::Named(Named::Escape),
                 ..
@@ -225,7 +241,11 @@ impl Viewer {
                     .into(),
             );
         }
-        stack(layers).into()
+        let picture = stack(layers);
+        match (&self.info, self.show_info) {
+            (Some(info), true) => row![picture, info.panel()].into(),
+            _ => picture.into(),
+        }
     }
 }
 
