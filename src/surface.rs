@@ -1,7 +1,7 @@
 //! The area that draws the picture and handles zoom and pan.
 //!
-//! The picture starts fitted to the area. The wheel and `+` and `-` zoom, dragging pans, `0` fits again and
-//! `1` shows it at real size. A new `key` resets all of it. The zoom is reported as a percentage through
+//! The picture starts at its real size. The wheel and `+` and `-` zoom, dragging pans, `0` fits it to the
+//! area, which can enlarge it, and `1` goes back to real size. A new `key` resets all of it. The zoom is reported as a percentage through
 //! `on_scale`, whose value is relative to the picture's real size.
 
 use iced::advanced::image::{self as raster, Image};
@@ -58,6 +58,16 @@ struct State {
 }
 
 impl State {
+    /// `published` is `u32::MAX` so that the next redraw reports the zoom of the new picture.
+    fn new(key: usize) -> Self {
+        State {
+            key: Some(key),
+            scale: Some(1.0),
+            published: u32::MAX,
+            ..State::default()
+        }
+    }
+
     fn scale(&self, natural: Size, view: Size) -> f32 {
         self.scale.unwrap_or_else(|| fit(natural, view))
     }
@@ -114,12 +124,7 @@ where
     fn layout(&mut self, tree: &mut Tree, _renderer: &Renderer, limits: &layout::Limits) -> layout::Node {
         let state = tree.state.downcast_mut::<State>();
         if state.key != Some(self.key) {
-            // `u32::MAX` makes the next redraw report the zoom of the new picture
-            *state = State {
-                key: Some(self.key),
-                published: u32::MAX,
-                ..State::default()
-            };
+            *state = State::new(self.key);
         }
         layout::Node::new(limits.max())
     }
@@ -278,7 +283,8 @@ mod tests {
     const VIEW: Size = Size::new(50.0, 50.0);
 
     #[test]
-    fn it_starts_fitted() {
+    fn it_starts_at_real_size_and_zero_fits() {
+        assert_eq!(State::new(0).scale(NATURAL, VIEW), 1.0);
         assert_eq!(State::default().scale(NATURAL, VIEW), 0.5);
     }
 
