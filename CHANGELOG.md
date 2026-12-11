@@ -13,3 +13,4 @@
 - Information: `I` opens a side panel on the right with the file's name, format, dimensions in pixels, size and modification date, in Hack. SVG has no pixel size, so it shows "Vector".
 - EXIF: photos open turned the way their orientation says. The information panel shows, under a separator, the camera, lens, capture date, exposure and location the image has, and nothing for what it lacks; an image without EXIF shows no separator.
 - Open: `Ctrl+O` opens the desktop's file chooser, through the XDG portal, showing the supported images. The chosen file opens with its directory to step through. With no image open, the window says so.
+- The desktop entry lists PNG, JPEG, WebP, GIF, BMP and SVG, so the viewer shows up in "Open with" and can be set as the default for them.
