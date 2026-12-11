@@ -11,3 +11,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg",
 [profile.release]
 lto = true
 strip = true
+
+# the dependencies draw and decode every frame: unoptimised, a debug build is several times slower
+[profile.dev.package."*"]
+opt-level = 3
