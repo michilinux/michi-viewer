@@ -1,7 +1,8 @@
 //! The area that draws the picture and handles zoom and pan.
 //!
 //! The picture starts at its real size, or fitted to the area if it is larger. The wheel and `+` and `-` zoom, dragging pans, `0` fits it to the
-//! area, even if that enlarges it, and `1` goes back to real size. A new `key` resets all of it. The zoom is reported as a percentage through
+//! area, even if that enlarges it, and `1` goes back to real size.
+//! `r` turns it a quarter clockwise and `Shift+r` a quarter back; it only changes how it looks. A new `key` resets all of it. The zoom is reported as a percentage through
 //! `on_scale`, whose value is relative to the picture's real size.
 
 use iced::advanced::image::{self as raster, Image};
@@ -56,6 +57,8 @@ struct State {
     offset: Vector,
     /// Where the cursor and the offset were when the drag began.
     grab: Option<(Point, Vector)>,
+    /// Clockwise quarter turns, 0 to 3.
+    quarter: u8,
     published: u32,
 }
 
@@ -68,6 +71,21 @@ impl State {
             published: u32::MAX,
             ..State::default()
         }
+    }
+
+    /// The picture's size as it looks, with the turn applied.
+    fn turned(&self, natural: Size) -> Size {
+        if self.quarter % 2 == 1 {
+            Size::new(natural.height, natural.width)
+        } else {
+            natural
+        }
+    }
+
+    /// Turns by `quarters` (3 is one back) and centres the picture.
+    fn turn(&mut self, quarters: u8) {
+        self.quarter = (self.quarter + quarters) % 4;
+        self.offset = Vector::ZERO;
     }
 
     fn scale(&self, natural: Size, view: Size) -> f32 {
@@ -147,8 +165,8 @@ where
     ) {
         let bounds = layout.bounds();
         let view = bounds.size();
-        let natural = self.natural(renderer);
         let state = tree.state.downcast_mut::<State>();
+        let natural = state.turned(self.natural(renderer));
 
         match event {
             Event::Mouse(mouse::Event::WheelScrolled { delta }) => {
@@ -188,6 +206,8 @@ where
                     "-" => state.zoom_by(1.0 / STEP, Vector::ZERO, natural, view),
                     "0" => (state.scale, state.offset, state.shrink_only) = (None, Vector::ZERO, false),
                     "1" => state.zoom_to(1.0, Vector::ZERO, natural, view),
+                    "r" => state.turn(1),
+                    "R" => state.turn(3),
                     _ => return,
                 }
                 shell.request_redraw();
@@ -231,18 +251,23 @@ where
     ) {
         let state = tree.state.downcast_ref::<State>();
         let bounds = layout.bounds();
-        let natural = self.natural(renderer);
-        let size = scaled(natural, state.scale(natural, bounds.size()));
+        let real = self.natural(renderer);
+        let natural = state.turned(real);
+        let scale = state.scale(natural, bounds.size());
+        let size = scaled(natural, scale);
         // the area may have been resized since the offset was set
         let offset = clamp(state.offset, size, bounds.size());
         let centre = bounds.center();
+        // the picture is drawn upright and then turned about its centre, so its box is the unturned size
+        let upright = scaled(real, scale);
         let target = Rectangle::new(
             Point::new(
-                centre.x + offset.x - size.width / 2.0,
-                centre.y + offset.y - size.height / 2.0,
+                centre.x + offset.x - upright.width / 2.0,
+                centre.y + offset.y - upright.height / 2.0,
             ),
-            size,
+            upright,
         );
+        let rotation = Radians(f32::from(state.quarter) * std::f32::consts::FRAC_PI_2);
 
         renderer.with_layer(bounds, |renderer| match self.source {
             Source::Raster(handle) => renderer.draw_image(
@@ -250,7 +275,7 @@ where
                     handle: handle.clone(),
                     border_radius: border::Radius::default(),
                     filter_method: Default::default(),
-                    rotation: Radians(0.0),
+                    rotation,
                     opacity: 1.0,
                     snap: true,
                 },
@@ -261,7 +286,7 @@ where
                 Svg {
                     handle: handle.clone(),
                     color: None,
-                    rotation: Radians(0.0),
+                    rotation,
                     opacity: 1.0,
                 },
                 target,
@@ -317,6 +342,19 @@ mod tests {
             state.zoom_by(1.0 / STEP, Vector::ZERO, NATURAL, VIEW);
         }
         assert_eq!(state.scale, Some(MIN_SCALE));
+    }
+
+    #[test]
+    fn a_quarter_turn_swaps_the_sides_and_four_come_back() {
+        let wide = Size::new(100.0, 40.0);
+        let mut state = State::default();
+        state.turn(1);
+        assert_eq!(state.turned(wide), Size::new(40.0, 100.0));
+        state.turn(3);
+        assert_eq!(state.turned(wide), wide);
+        state.turn(3);
+        state.turn(1);
+        assert_eq!(state.quarter, 0);
     }
 
     #[test]
