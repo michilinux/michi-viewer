@@ -267,8 +267,13 @@ impl Viewer {
 
 /// The desktop's file chooser, through the portal, showing the supported images.
 async fn pick() -> Option<PathBuf> {
+    // the portal matches `*.jpg` literally, so `PHOTO.JPG` needs its own pattern
+    let extensions: Vec<String> = dir::EXTENSIONS
+        .iter()
+        .flat_map(|e| [e.to_string(), e.to_uppercase()])
+        .collect();
     rfd::AsyncFileDialog::new()
-        .add_filter("Images", &dir::EXTENSIONS)
+        .add_filter("Images", &extensions)
         .pick_file()
         .await
         .map(|file| file.path().to_path_buf())
