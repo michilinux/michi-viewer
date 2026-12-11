@@ -3,7 +3,8 @@ mod dir;
 mod surface;
 mod theme;
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::{Duration, Instant};
 
 use decode::Picture;
@@ -26,6 +27,8 @@ struct Viewer {
     /// The zoom the user last set, in percent of the real size, and when its label goes away.
     percent: u32,
     label_until: Option<Instant>,
+    /// The next file dropped is the first of its drop, so it opens here and the rest open in new windows.
+    first_drop: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -37,6 +40,9 @@ enum Message {
     Tick(Instant),
     ToggleFullscreen,
     ExitFullscreen,
+    /// Files are over the window, or left it.
+    DropHover(bool),
+    Dropped(PathBuf),
     /// +1 for the next image, -1 for the previous one.
     Step(isize),
 }
@@ -51,17 +57,23 @@ impl Viewer {
             generation: 0,
             percent: 100,
             label_until: None,
+            first_drop: true,
         };
         if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
-            viewer.files = dir::images_beside(&path);
-            viewer.index = viewer
-                .files
-                .iter()
-                .position(|f| f.file_name() == path.file_name())
-                .unwrap_or(0);
-            viewer.load();
+            viewer.open(&path);
         }
         viewer
+    }
+
+    /// Shows `path`, with the images beside it to step through.
+    fn open(&mut self, path: &Path) {
+        self.files = dir::images_beside(path);
+        self.index = self
+            .files
+            .iter()
+            .position(|f| f.file_name() == path.file_name())
+            .unwrap_or(0);
+        self.load();
     }
 
     fn load(&mut self) {
@@ -111,6 +123,15 @@ impl Viewer {
                             },
                         )
                     });
+            }
+            Message::DropHover(over) => self.first_drop = over || self.first_drop,
+            Message::Dropped(path) => {
+                if self.first_drop {
+                    self.first_drop = false;
+                    self.open(&path);
+                } else if let Err(e) = new_window(&path) {
+                    eprintln!("michi-viewer: could not open {}: {e}", path.display());
+                }
             }
             Message::ExitFullscreen => {
                 return window::oldest().and_then(|id| window::set_mode(id, window::Mode::Windowed));
@@ -165,7 +186,13 @@ impl Viewer {
             Some(_) => time::every(Duration::from_millis(250)).map(Message::Tick),
             None => Subscription::none(),
         };
-        Subscription::batch([keys, animation, label])
+        let drops = window::events().filter_map(|(_, event)| match event {
+            window::Event::FileHovered(_) => Some(Message::DropHover(true)),
+            window::Event::FilesHoveredLeft => Some(Message::DropHover(false)),
+            window::Event::FileDropped(path) => Some(Message::Dropped(path)),
+            _ => None,
+        });
+        Subscription::batch([keys, animation, label, drops])
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -200,6 +227,11 @@ impl Viewer {
         }
         stack(layers).into()
     }
+}
+
+/// Opens `path` in a new instance of this program.
+fn new_window(path: &Path) -> std::io::Result<()> {
+    Command::new(std::env::current_exe()?).arg(path).spawn().map(drop)
 }
 
 fn main() -> iced::Result {
