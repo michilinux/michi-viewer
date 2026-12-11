@@ -15,12 +15,15 @@ pub struct Info {
     dimensions: Option<(u32, u32)>,
     bytes: Option<u64>,
     modified: Option<String>,
+    /// The EXIF data the image has, as label and value; empty when it has none.
+    exif: Vec<(&'static str, String)>,
 }
 
 /// Reads the file's header and metadata, not the whole picture.
 pub fn read(path: &Path) -> Info {
     let meta = std::fs::metadata(path).ok();
     let svg = path.extension().is_some_and(|e| e.eq_ignore_ascii_case("svg"));
+    let exif = if svg { None } else { read_exif(path) };
     let (format, dimensions) = if svg {
         ("SVG".to_string(), None)
     } else {
@@ -29,12 +32,20 @@ pub fn read(path: &Path) -> Info {
                 reader
                     .format()
                     .map_or("Unknown".into(), |f| format!("{f:?}").to_uppercase()),
-                reader.into_dimensions().ok(),
+                // the picture is shown turned, so a quarter turn swaps its sides
+                reader
+                    .into_dimensions()
+                    .ok()
+                    .map(|(w, h)| match exif.as_ref().and_then(orientation) {
+                        Some(5..=8) => (h, w),
+                        _ => (w, h),
+                    }),
             ),
             Err(_) => ("Unknown".into(), None),
         }
     };
     Info {
+        exif: exif.as_ref().map(exif_rows).unwrap_or_default(),
         name: path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -53,6 +64,88 @@ pub fn read(path: &Path) -> Info {
     }
 }
 
+fn read_exif(path: &Path) -> Option<exif::Exif> {
+    let file = std::fs::File::open(path).ok()?;
+    exif::Reader::new()
+        .read_from_container(&mut std::io::BufReader::new(file))
+        .ok()
+}
+
+fn orientation(exif: &exif::Exif) -> Option<u32> {
+    exif.get_field(exif::Tag::Orientation, exif::In::PRIMARY)?
+        .value
+        .get_uint(0)
+}
+
+fn ascii(exif: &exif::Exif, tag: exif::Tag) -> Option<String> {
+    match &exif.get_field(tag, exif::In::PRIMARY)?.value {
+        exif::Value::Ascii(parts) => {
+            let text = String::from_utf8_lossy(parts.first()?)
+                .trim_matches(['\0', ' '])
+                .to_string();
+            (!text.is_empty()).then_some(text)
+        }
+        _ => None,
+    }
+}
+
+/// What a field shows, with its unit, such as `1/250 s`, `f/2.8` or `35 mm`.
+fn shown(exif: &exif::Exif, tag: exif::Tag) -> Option<String> {
+    Some(
+        exif.get_field(tag, exif::In::PRIMARY)?
+            .display_value()
+            .with_unit(exif)
+            .to_string(),
+    )
+}
+
+/// Degrees, minutes and seconds as decimal degrees, and the side (N, S, E or W) they are on.
+fn coordinate(exif: &exif::Exif, value: exif::Tag, reference: exif::Tag) -> Option<(f64, char)> {
+    let exif::Value::Rational(parts) = &exif.get_field(value, exif::In::PRIMARY)?.value else {
+        return None;
+    };
+    let [degrees, minutes, seconds] = parts.as_slice() else {
+        return None;
+    };
+    let decimal = degrees.to_f64() + minutes.to_f64() / 60.0 + seconds.to_f64() / 3600.0;
+    let side = ascii(exif, reference)?.chars().next()?.to_ascii_uppercase();
+    Some((decimal, side))
+}
+
+/// The rows to show, only for what the image has.
+fn exif_rows(exif: &exif::Exif) -> Vec<(&'static str, String)> {
+    use exif::Tag;
+    let mut rows = Vec::new();
+    let (make, model) = (ascii(exif, Tag::Make), ascii(exif, Tag::Model));
+    let camera = match (make, model) {
+        // models often repeat the make: "Canon" and "Canon EOS 5D"
+        (Some(make), Some(model)) if model.starts_with(&make) => Some(model),
+        (Some(make), Some(model)) => Some(format!("{make} {model}")),
+        (make, model) => make.or(model),
+    };
+    rows.extend(camera.map(|c| ("Camera", c)));
+    rows.extend(ascii(exif, Tag::LensModel).map(|l| ("Lens", l)));
+    // EXIF writes dates as 2024:03:05 14:22:11
+    rows.extend(ascii(exif, Tag::DateTimeOriginal).map(|d| ("Captured", d.replacen(':', "-", 2))));
+    let exposure = [
+        shown(exif, Tag::ExposureTime),
+        shown(exif, Tag::FNumber),
+        shown(exif, Tag::PhotographicSensitivity).map(|iso| format!("ISO {iso}")),
+        shown(exif, Tag::FocalLength),
+    ];
+    let exposure: Vec<String> = exposure.into_iter().flatten().collect();
+    if !exposure.is_empty() {
+        rows.push(("Exposure", exposure.join(", ")));
+    }
+    if let (Some((lat, ns)), Some((lon, ew))) = (
+        coordinate(exif, Tag::GPSLatitude, Tag::GPSLatitudeRef),
+        coordinate(exif, Tag::GPSLongitude, Tag::GPSLongitudeRef),
+    ) {
+        rows.push(("Location", format!("{lat:.5}° {ns}, {lon:.5}° {ew}")));
+    }
+    rows
+}
+
 fn human(bytes: u64) -> String {
     const UNITS: [&str; 4] = ["B", "KiB", "MiB", "GiB"];
     let mut value = bytes as f64;
@@ -66,6 +159,15 @@ fn human(bytes: u64) -> String {
     } else {
         format!("{value:.1} {}", UNITS[unit])
     }
+}
+
+fn entry<'a, Message: 'a>(label: &'static str, value: String) -> Element<'a, Message> {
+    column![
+        text(label).size(12).color(theme::TEXT_SECONDARY),
+        text(value).size(13).font(theme::DATA_FONT),
+    ]
+    .spacing(2)
+    .into()
 }
 
 impl Info {
@@ -83,14 +185,22 @@ impl Info {
             ("Modified", self.modified.clone().unwrap_or("—".into())),
         ];
         let mut list = column![].spacing(14);
-        for (label, value) in rows {
-            list = list.push(
-                column![
-                    text(label).size(12).color(theme::TEXT_SECONDARY),
-                    text(value).size(13).font(theme::DATA_FONT),
-                ]
-                .spacing(2),
-            );
+        list = rows
+            .into_iter()
+            .fold(list, |list, (label, value)| list.push(entry(label, value)));
+        if !self.exif.is_empty() {
+            let rule = container(column![])
+                .width(Length::Fill)
+                .height(Length::Fixed(1.0))
+                .style(|_| container::Style {
+                    background: Some(theme::ELEVATED.into()),
+                    ..Default::default()
+                });
+            list = list.push(rule);
+            list = self
+                .exif
+                .iter()
+                .fold(list, |list, (label, value)| list.push(entry(label, value.clone())));
         }
         container(list)
             .width(Length::Fixed(260.0))
@@ -124,6 +234,53 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
         assert_eq!((info.format.as_str(), info.dimensions), ("PNG", Some((7, 3))));
         assert!(info.bytes.is_some_and(|b| b > 0) && info.modified.is_some());
+    }
+
+    fn rows_of(fields: &[exif::Field]) -> Vec<(&'static str, String)> {
+        exif_rows(&exif::Reader::new().read_raw(crate::testing::exif_data(fields)).unwrap())
+    }
+
+    #[test]
+    fn exif_rows_show_what_the_image_has() {
+        use crate::testing::{ascii, field, rational};
+        use exif::{Tag, Value};
+        let rows = rows_of(&[
+            ascii(Tag::Make, "Canon"),
+            ascii(Tag::Model, "Canon EOS 5D"),
+            ascii(Tag::DateTimeOriginal, "2024:03:05 14:22:11"),
+            rational(Tag::ExposureTime, &[(1, 250)]),
+            rational(Tag::FNumber, &[(28, 10)]),
+            field(Tag::PhotographicSensitivity, Value::Short(vec![200])),
+            rational(Tag::FocalLength, &[(35, 1)]),
+            rational(Tag::GPSLatitude, &[(40, 1), (26, 1), (46, 1)]),
+            ascii(Tag::GPSLatitudeRef, "N"),
+            rational(Tag::GPSLongitude, &[(79, 1), (59, 1), (56, 1)]),
+            ascii(Tag::GPSLongitudeRef, "W"),
+        ]);
+        assert_eq!(
+            rows,
+            [
+                ("Camera", "Canon EOS 5D".to_string()),
+                ("Captured", "2024-03-05 14:22:11".to_string()),
+                ("Exposure", "1/250 s, f/2.8, ISO 200, 35 mm".to_string()),
+                ("Location", "40.44611° N, 79.99889° W".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn exif_rows_leave_out_what_it_has_not() {
+        assert!(rows_of(&[crate::testing::ascii(exif::Tag::Software, "x")]).is_empty());
+    }
+
+    #[test]
+    fn the_dimensions_are_those_of_the_turned_picture() {
+        let tag = crate::testing::field(exif::Tag::Orientation, exif::Value::Short(vec![6]));
+        let path = std::env::temp_dir().join(format!("michi-viewer-test-{}.jpg", std::process::id()));
+        std::fs::write(&path, crate::testing::jpeg_with_exif(40, 20, &[tag])).unwrap();
+        let info = read(&path);
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(info.dimensions, Some((20, 40)));
     }
 
     #[test]
