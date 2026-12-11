@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-11
+
 - First release: an image viewer drawn on the CPU (Iced with tiny-skia, no GPU), packaged as tarball, deb, rpm and AppImage.
 - Opens PNG, JPEG, WebP, GIF, BMP and SVG from the command line. Animated GIF and WebP play.
 - Michi Carbonfox dark palette and the Ubuntu font, from the Michi Linux document.

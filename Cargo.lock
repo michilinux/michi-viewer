@@ -1527,7 +1527,7 @@ dependencies = [
 
 [[package]]
 name = "michi-viewer"
-version = "0.1.0-dev"
+version = "0.1.0"
 dependencies = [
  "iced",
  "image",
