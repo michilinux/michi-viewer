@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Project scaffold: an empty Iced window (tiny-skia, no GPU), packaging for tarball, deb, rpm and AppImage, and CI.
-- Opens PNG, JPEG, WebP, GIF, BMP and SVG from the command line, fit to the window. Animated GIF and WebP play.
+- First release: an image viewer drawn on the CPU (Iced with tiny-skia, no GPU), packaged as tarball, deb, rpm and AppImage.
+- Opens PNG, JPEG, WebP, GIF, BMP and SVG from the command line. Animated GIF and WebP play.
 - Michi Carbonfox dark palette and the Ubuntu font, from the Michi Linux document.
 - Arrows (left and up: previous, right and down: next) step through the images in the same directory, in natural order (`img2` before `img10`), and wrap around at the ends. The title shows the position.
 - Zoom: the wheel (towards the cursor) and `+`/`-` zoom from 10 % to 1000 %, dragging pans, `0` fits to the window (it can enlarge) and `1` shows the real size. Every image opens at its real size, or fitted to the window if it is larger, and the zoom starts over with each one. The percentage shows in the lower right corner for five seconds after zooming with the wheel or `+`/`-`.
@@ -16,4 +16,4 @@
 - The desktop entry lists PNG, JPEG, WebP, GIF, BMP and SVG, so the viewer shows up in "Open with" and can be set as the default for them.
 - The symbolic icon is installed with the package, for notifications and trays.
 - The desktop entry passes one file per launch (`%f`), so selecting several images and choosing "Open with" opens each one in its own window.
-- Real size (100 %, key `1`) is one picture pixel per screen pixel, also on a scaled screen. It was one logical pixel, which made pictures twice as large at a scale of 200 %.
+- Real size (100 %, key `1`) is one picture pixel per screen pixel, also on a scaled screen.
