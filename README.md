@@ -6,8 +6,6 @@ An image viewer for Linux, written in Rust with [Iced](https://iced.rs) and draw
 needs no GPU drivers. Made for [Michi Linux](https://github.com/michilinux): Michi Carbonfox colours, Ubuntu for the
 interface, Hack for technical data, Wayland and XDG.
 
-Functionally it follows [qView](https://github.com/jurplel/qView); no code is taken from it.
-
 **Status:** early. `michi-viewer <file>` shows one image at its real size, or fitted to the window if it is larger; animated GIF and WebP play. The arrow keys step through the images beside it, in natural order, wrapping around at the ends. The wheel and `+`/`-` zoom, dragging pans, `0` fits to the window (it can enlarge) and `1` is the real size. `r` and `Shift+r` rotate it a quarter, on screen only. `F11`, `Ctrl+Enter` or a double click toggle full screen, and `Esc` leaves it.
 `Ctrl+O` opens the file chooser. `I` opens a side panel with the image's data: name, format, dimensions, size and date, and under a separator the EXIF data it has: make, model, lens, capture date, exposure, aperture, ISO, focal length and location. Photos open turned the way their EXIF orientation says.
 
