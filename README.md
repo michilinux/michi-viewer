@@ -8,13 +8,13 @@ interface, Hack for technical data, Wayland and XDG.
 
 Functionally it follows [qView](https://github.com/jurplel/qView); no code is taken from it.
 
-**Status:** scaffold. The window opens and shows nothing yet.
+**Status:** early. `michi-viewer <file>` shows one image, fit to the window; animated GIF and WebP play. There is no navigation, zoom or other control yet.
 
 ## Planned
 
 Open images, step through the ones in the same directory by hand, zoom, fit to window, rotate, full screen,
 drag and drop, keyboard shortcuts, and basic image data. Out of scope for now: slideshow, thumbnails, editing and
-collection management. The image formats to open are not decided.
+collection management. Formats: PNG, JPEG, WebP, GIF, BMP and SVG; others are out for now.
 
 ## Build and run
 
