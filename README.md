@@ -9,6 +9,7 @@ interface, Hack for technical data, Wayland and XDG.
 Functionally it follows [qView](https://github.com/jurplel/qView); no code is taken from it.
 
 **Status:** early. `michi-viewer <file>` shows one image at its real size, or fitted to the window if it is larger; animated GIF and WebP play. The arrow keys step through the images beside it, in natural order, wrapping around at the ends. The wheel and `+`/`-` zoom, dragging pans, `0` fits to the window (it can enlarge) and `1` is the real size. `r` and `Shift+r` rotate it a quarter, on screen only. `F11`, `Ctrl+Enter` or a double click toggle full screen, and `Esc` leaves it.
+`I` opens a side panel with the image's data: name, format, dimensions, size and date.
 
 Dropping a file on the window opens it, and with several files the first opens there and each of the others in a
 new window. This works only under X11, because winit, the window library Iced uses, has no drag and drop on Wayland.
