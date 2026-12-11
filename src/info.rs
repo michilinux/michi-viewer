@@ -159,7 +159,7 @@ fn human(bytes: u64) -> String {
 
 fn entry<'a, Message: 'a>(label: &'static str, value: String) -> Element<'a, Message> {
     column![
-        text(label).size(12).color(theme::TEXT_SECONDARY),
+        text(label).size(11).color(theme::LABEL),
         text(value).size(13).font(theme::DATA_FONT),
     ]
     .spacing(2)

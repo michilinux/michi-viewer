@@ -8,6 +8,8 @@ pub const SURFACE: Color = Color::from_rgb8(0x28, 0x28, 0x28);
 pub const ELEVATED: Color = Color::from_rgb8(0x48, 0x48, 0x48);
 pub const TEXT: Color = Color::from_rgb8(0xF2, 0xF4, 0xF8);
 pub const TEXT_SECONDARY: Color = Color::from_rgb8(0xDF, 0xDF, 0xE0);
+/// Secondary text at 60 %, for labels next to the content they name.
+pub const LABEL: Color = Color::from_rgba8(0xDF, 0xDF, 0xE0, 0.6);
 pub const ORANGE: Color = Color::from_rgb8(0xFF, 0x9F, 0x43);
 pub const ERROR: Color = Color::from_rgb8(0xEE, 0x53, 0x96);
 pub const SUCCESS: Color = Color::from_rgb8(0x25, 0xBE, 0x6A);
