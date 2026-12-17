@@ -362,7 +362,7 @@ fn main() -> iced::Result {
         .window(window::Settings {
             size: (900.0, 600.0).into(),
             platform_specific: window::settings::PlatformSpecific {
-                application_id: "io.github.michilinux.MichiViewer".into(),
+                application_id: "com.michilinux.MichiViewer".into(),
                 ..Default::default()
             },
             ..Default::default()

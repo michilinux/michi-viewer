@@ -4,7 +4,7 @@
 set -euo pipefail
 bin=$1 dest=$2 prefix=${3:-/usr}
 root=$(cd "$(dirname "$0")/.." && pwd)
-id=io.github.michilinux.MichiViewer
+id=com.michilinux.MichiViewer
 d=$dest$prefix
 
 install -Dm755 "$bin" "$d/bin/michi-viewer"

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>io.github.michilinux.MichiViewer</id>
+  <id>com.michilinux.MichiViewer</id>
   <name>Image Viewer</name>
   <summary>Image viewer</summary>
-  <developer id="io.github.michilinux">
+  <developer id="com.michilinux">
     <name>Michi Linux</name>
   </developer>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
-  <launchable type="desktop-id">io.github.michilinux.MichiViewer.desktop</launchable>
+  <launchable type="desktop-id">com.michilinux.MichiViewer.desktop</launchable>
   <description>
     <p>
       A light, fast image viewer, themed with Michi Carbonfox. It draws on the CPU, so it needs no GPU drivers and

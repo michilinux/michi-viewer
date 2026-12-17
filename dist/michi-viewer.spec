@@ -22,9 +22,9 @@ cp -a %{stagedir}/. %{buildroot}/
 
 %files
 /usr/bin/michi-viewer
-/usr/share/applications/io.github.michilinux.MichiViewer.desktop
-/usr/share/metainfo/io.github.michilinux.MichiViewer.metainfo.xml
-/usr/share/icons/hicolor/scalable/apps/io.github.michilinux.MichiViewer.svg
-/usr/share/icons/hicolor/symbolic/apps/io.github.michilinux.MichiViewer-symbolic.svg
+/usr/share/applications/com.michilinux.MichiViewer.desktop
+/usr/share/metainfo/com.michilinux.MichiViewer.metainfo.xml
+/usr/share/icons/hicolor/scalable/apps/com.michilinux.MichiViewer.svg
+/usr/share/icons/hicolor/symbolic/apps/com.michilinux.MichiViewer-symbolic.svg
 /usr/share/licenses/michi-viewer/LICENSE
 /usr/share/doc/michi-viewer/README.md
