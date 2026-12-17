@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The Michi Carbonfox light variant: the viewer follows the system's colour scheme, dark or light.
+- The information panel is a floating card with rounded corners and a border, with uppercase labels in the faint colour; the zoom label has a border and shows its digits in Fira Code.
 - Technical data uses Fira Code instead of Hack.
 - Errors use the red of the Michi Linux palette (`#F87171`) instead of pink.
 
