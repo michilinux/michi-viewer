@@ -14,9 +14,15 @@ pub struct Colors {
     pub secondary: Color,
     pub faint: Color,
     pub error: Color,
+    /// The neutral selection: hover fills.
+    pub hover: Color,
+    /// The elevated surface: a secondary button's fill.
+    pub elevated: Color,
+    /// The identity orange as text and icons (darker on light), and as a fill.
+    pub orange_text: Color,
+    pub orange: Color,
     success: Color,
     warning: Color,
-    orange: Color,
 }
 
 impl Colors {
@@ -32,7 +38,10 @@ impl Colors {
                 error: Color::from_rgb8(0xB9, 0x1C, 0x1C),
                 success: Color::from_rgb8(0x16, 0x86, 0x4A),
                 warning: Color::from_rgb8(0xA6, 0x6A, 0x08),
-                orange: Color::from_rgb8(0xA8, 0x54, 0x00),
+                hover: Color::from_rgb8(0xE5, 0xE5, 0xE2),
+                elevated: Color::from_rgb8(0xEA, 0xEA, 0xE8),
+                orange_text: Color::from_rgb8(0xA8, 0x54, 0x00),
+                orange: Color::from_rgb8(0xFF, 0x9F, 0x43),
             },
             _ => Colors {
                 background: Color::from_rgb8(0x16, 0x16, 0x16),
@@ -44,6 +53,9 @@ impl Colors {
                 error: Color::from_rgb8(0xF8, 0x71, 0x71),
                 success: Color::from_rgb8(0x25, 0xBE, 0x6A),
                 warning: Color::from_rgb8(0xE5, 0xC0, 0x7B),
+                hover: Color::from_rgb8(0x2A, 0x2A, 0x2A),
+                elevated: Color::from_rgb8(0x48, 0x48, 0x48),
+                orange_text: Color::from_rgb8(0xFF, 0x9F, 0x43),
                 orange: Color::from_rgb8(0xFF, 0x9F, 0x43),
             },
         }

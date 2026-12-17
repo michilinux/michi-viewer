@@ -1,3 +1,4 @@
+mod about;
 mod decode;
 mod dir;
 mod info;
@@ -35,6 +36,7 @@ struct Viewer {
     /// The data of the shown file, and whether its side panel is open.
     info: Option<info::Info>,
     show_info: bool,
+    show_about: bool,
     /// Physical pixels per logical pixel of the window; 2.0 on a screen scaled to 200 %.
     scale_factor: f32,
     /// The system's colour scheme.
@@ -52,6 +54,7 @@ enum Message {
     ExitFullscreen,
     /// Files are over the window, or left it.
     ToggleInfo,
+    ToggleAbout,
     WindowOpened(window::Id),
     ScaleFactor(f32),
     OpenDialog,
@@ -77,6 +80,7 @@ impl Viewer {
             first_drop: true,
             info: None,
             show_info: false,
+            show_about: false,
             scale_factor: 1.0,
             mode: iced::theme::Mode::Dark,
         };
@@ -148,6 +152,7 @@ impl Viewer {
             }
             Message::Mode(mode) => self.mode = mode,
             Message::ToggleInfo => self.show_info = !self.show_info,
+            Message::ToggleAbout => self.show_about = !self.show_about,
             Message::WindowOpened(id) => {
                 return Task::batch([
                     window::scale_factor(id).map(Message::ScaleFactor),
@@ -170,6 +175,7 @@ impl Viewer {
                     eprintln!("michi-viewer: could not open {}: {e}", path.display());
                 }
             }
+            Message::ExitFullscreen if self.show_about => self.show_about = false,
             Message::ExitFullscreen => {
                 return window::oldest().and_then(|id| window::set_mode(id, window::Mode::Windowed));
             }
@@ -198,6 +204,10 @@ impl Viewer {
                 key: Key::Named(Named::ArrowLeft | Named::ArrowUp),
                 ..
             } => Some(Message::Step(-1)),
+            keyboard::Event::KeyPressed {
+                key: Key::Named(Named::F1),
+                ..
+            } => Some(Message::ToggleAbout),
             keyboard::Event::KeyPressed {
                 key: Key::Named(Named::F11),
                 ..
@@ -253,6 +263,15 @@ impl Viewer {
     }
 
     fn view(&self) -> Element<'_, Message> {
+        let content = self.content();
+        if self.show_about {
+            stack![content, about::view(&theme::Colors::of(self.mode))].into()
+        } else {
+            content
+        }
+    }
+
+    fn content(&self) -> Element<'_, Message> {
         let colors = theme::Colors::of(self.mode);
         let source = match &self.picture {
             Some(Ok(Picture::Raster(frames))) => Source::Raster(&frames[self.frame % frames.len()].handle),
