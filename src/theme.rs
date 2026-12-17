@@ -32,5 +32,5 @@ pub fn theme() -> Theme {
 /// Ubuntu for the interface. If it is not installed, the renderer falls back to another font.
 pub const UI_FONT: Font = Font::with_name("Ubuntu");
 
-/// Hack for technical data: sizes, dimensions, dates.
-pub const DATA_FONT: Font = Font::with_name("Hack");
+/// Fira Code for technical data: sizes, dimensions, dates.
+pub const DATA_FONT: Font = Font::with_name("Fira Code");
