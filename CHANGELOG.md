@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Technical data uses Fira Code instead of Hack.
+- Errors use the red of the Michi Linux palette (`#F87171`) instead of pink.
+
 ## 0.1.0 - 2026-12-11
 
 - First release: an image viewer drawn on the CPU (Iced with tiny-skia, no GPU), packaged as tarball, deb, rpm and AppImage.
