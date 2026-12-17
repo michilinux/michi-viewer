@@ -4,8 +4,8 @@ use std::path::Path;
 
 use ::image::ImageReader;
 use iced::font::Weight;
-use iced::widget::{column, container, text};
-use iced::{Border, Element, Font, Length};
+use iced::widget::{column, container, row, text};
+use iced::{Alignment, Border, Element, Font, Length};
 
 use crate::theme::{self, Colors};
 
@@ -158,16 +158,40 @@ fn human(bytes: u64) -> String {
     }
 }
 
-/// A micro label (11px, medium, faint, uppercase) over its value.
+/// The icon of a row, by its label.
+fn glyph(label: &str) -> &'static [u8] {
+    match label {
+        "Name" => include_bytes!("../assets/ui/document.svg"),
+        "Format" => include_bytes!("../assets/ui/image.svg"),
+        "Dimensions" => include_bytes!("../assets/ui/dimensions.svg"),
+        "Size" => include_bytes!("../assets/ui/disk.svg"),
+        "Modified" => include_bytes!("../assets/ui/history.svg"),
+        "Make" | "Model" => include_bytes!("../assets/ui/camera.svg"),
+        "Lens" => include_bytes!("../assets/ui/lens.svg"),
+        "Captured" => include_bytes!("../assets/ui/calendar.svg"),
+        "Exposure" => include_bytes!("../assets/ui/exposure.svg"),
+        "Aperture" => include_bytes!("../assets/ui/aperture.svg"),
+        "ISO" => include_bytes!("../assets/ui/iso.svg"),
+        "Focal length" => include_bytes!("../assets/ui/focal-length.svg"),
+        _ => include_bytes!("../assets/ui/pin.svg"),
+    }
+}
+
+/// A micro label (11px, medium, faint, uppercase) with its icon, over its value.
 fn entry<'a, Message: 'a>(label: &'static str, value: String, c: &Colors) -> Element<'a, Message> {
     column![
-        text(label.to_uppercase())
-            .size(11)
-            .font(Font {
-                weight: Weight::Medium,
-                ..theme::UI_FONT
-            })
-            .color(c.faint),
+        row![
+            theme::icon(glyph(label), 14.0, c.faint),
+            text(label.to_uppercase())
+                .size(11)
+                .font(Font {
+                    weight: Weight::Medium,
+                    ..theme::UI_FONT
+                })
+                .color(c.faint),
+        ]
+        .spacing(6)
+        .align_y(Alignment::Center),
         text(value).size(13).font(theme::DATA_FONT).color(c.text),
     ]
     .spacing(3)

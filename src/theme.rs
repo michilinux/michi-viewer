@@ -69,3 +69,11 @@ pub const UI_FONT: Font = Font::with_name("Ubuntu");
 
 /// Fira Code for technical data: sizes, dimensions, dates, the zoom. It is monospace, so digits do not jitter.
 pub const DATA_FONT: Font = Font::with_name("Fira Code");
+
+/// A line icon (`currentColor` SVG) tinted `color`.
+pub fn icon<'a>(bytes: &'static [u8], size: f32, color: Color) -> iced::widget::Svg<'a> {
+    iced::widget::Svg::new(iced::widget::svg::Handle::from_memory(bytes))
+        .width(size)
+        .height(size)
+        .style(move |_, _| iced::widget::svg::Style { color: Some(color) })
+}

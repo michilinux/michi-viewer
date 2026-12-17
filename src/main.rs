@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use decode::Picture;
 use iced::keyboard::{self, Key, key::Named};
-use iced::widget::{container, row, stack, text};
+use iced::widget::{column, container, row, stack, text};
 use iced::{Element, Length, Subscription, Task, time, window};
 use surface::{Source, Surface};
 
@@ -258,14 +258,28 @@ impl Viewer {
             Some(Ok(Picture::Raster(frames))) => Source::Raster(&frames[self.frame % frames.len()].handle),
             Some(Ok(Picture::Svg(handle))) => Source::Svg(handle),
             Some(Err(e)) => {
-                return container(text(format!("{}: {e}", self.name())).color(colors.error))
-                    .center(Length::Fill)
-                    .into();
+                return container(
+                    row![
+                        theme::icon(include_bytes!("../assets/ui/document-warning.svg"), 20.0, colors.error),
+                        text(format!("{}: {e}", self.name())).color(colors.error),
+                    ]
+                    .spacing(8)
+                    .align_y(iced::Alignment::Center),
+                )
+                .center(Length::Fill)
+                .into();
             }
             None => {
-                return container(text("Ctrl+O to open an image").color(colors.secondary))
-                    .center(Length::Fill)
-                    .into();
+                return container(
+                    column![
+                        theme::icon(include_bytes!("../assets/ui/image.svg"), 40.0, colors.secondary),
+                        text("Ctrl+O to open an image").color(colors.secondary),
+                    ]
+                    .spacing(12)
+                    .align_x(iced::Alignment::Center),
+                )
+                .center(Length::Fill)
+                .into();
             }
         };
         let surface = Surface::new(source, self.generation, Message::Zoomed)
