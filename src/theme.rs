@@ -1,36 +1,71 @@
-//! Michi Carbonfox, dark, as the Michi Linux document defines it (section 4.2).
+//! Michi Carbonfox, dark and light, as the Michi Linux palette defines them.
 
-use iced::theme::Palette;
+use iced::theme::{self, Palette};
 use iced::{Color, Font, Theme};
 
-pub const BACKGROUND: Color = Color::from_rgb8(0x16, 0x16, 0x16);
-pub const SURFACE: Color = Color::from_rgb8(0x28, 0x28, 0x28);
-pub const ELEVATED: Color = Color::from_rgb8(0x48, 0x48, 0x48);
-pub const TEXT: Color = Color::from_rgb8(0xF2, 0xF4, 0xF8);
-pub const TEXT_SECONDARY: Color = Color::from_rgb8(0xDF, 0xDF, 0xE0);
-/// Secondary text at 60 %, for labels next to the content they name.
-pub const LABEL: Color = Color::from_rgba8(0xDF, 0xDF, 0xE0, 0.6);
-pub const ORANGE: Color = Color::from_rgb8(0xFF, 0x9F, 0x43);
-pub const ERROR: Color = Color::from_rgb8(0xF8, 0x71, 0x71);
-pub const SUCCESS: Color = Color::from_rgb8(0x25, 0xBE, 0x6A);
-pub const WARNING: Color = Color::from_rgb8(0xE5, 0xC0, 0x7B);
+/// The tokens of one variant. The viewer follows the system's colour scheme.
+#[derive(Debug, Clone, Copy)]
+pub struct Colors {
+    pub background: Color,
+    pub surface: Color,
+    /// The 1px borders: the elevated surface on dark, the palette's border on light.
+    pub border: Color,
+    pub text: Color,
+    pub secondary: Color,
+    pub faint: Color,
+    pub error: Color,
+    success: Color,
+    warning: Color,
+    orange: Color,
+}
 
-pub fn theme() -> Theme {
-    Theme::custom(
-        "Michi Carbonfox",
-        Palette {
-            background: BACKGROUND,
-            text: TEXT,
-            primary: ORANGE,
-            success: SUCCESS,
-            warning: WARNING,
-            danger: ERROR,
-        },
-    )
+impl Colors {
+    pub fn of(mode: theme::Mode) -> Colors {
+        match mode {
+            theme::Mode::Light => Colors {
+                background: Color::from_rgb8(0xF4, 0xF4, 0xF2),
+                surface: Color::from_rgb8(0xFF, 0xFF, 0xFF),
+                border: Color::from_rgb8(0xC9, 0xC9, 0xC5),
+                text: Color::from_rgb8(0x24, 0x24, 0x24),
+                secondary: Color::from_rgb8(0x62, 0x62, 0x62),
+                faint: Color::from_rgb8(0x8A, 0x8A, 0x86),
+                error: Color::from_rgb8(0xB9, 0x1C, 0x1C),
+                success: Color::from_rgb8(0x16, 0x86, 0x4A),
+                warning: Color::from_rgb8(0xA6, 0x6A, 0x08),
+                orange: Color::from_rgb8(0xA8, 0x54, 0x00),
+            },
+            _ => Colors {
+                background: Color::from_rgb8(0x16, 0x16, 0x16),
+                surface: Color::from_rgb8(0x28, 0x28, 0x28),
+                border: Color::from_rgb8(0x48, 0x48, 0x48),
+                text: Color::from_rgb8(0xF2, 0xF4, 0xF8),
+                secondary: Color::from_rgb8(0xDF, 0xDF, 0xE0),
+                faint: Color::from_rgb8(0x8C, 0x8C, 0x8C),
+                error: Color::from_rgb8(0xF8, 0x71, 0x71),
+                success: Color::from_rgb8(0x25, 0xBE, 0x6A),
+                warning: Color::from_rgb8(0xE5, 0xC0, 0x7B),
+                orange: Color::from_rgb8(0xFF, 0x9F, 0x43),
+            },
+        }
+    }
+
+    pub fn theme(&self) -> Theme {
+        Theme::custom(
+            "Michi Carbonfox",
+            Palette {
+                background: self.background,
+                text: self.text,
+                primary: self.orange,
+                success: self.success,
+                warning: self.warning,
+                danger: self.error,
+            },
+        )
+    }
 }
 
 /// Ubuntu for the interface. If it is not installed, the renderer falls back to another font.
 pub const UI_FONT: Font = Font::with_name("Ubuntu");
 
-/// Fira Code for technical data: sizes, dimensions, dates.
+/// Fira Code for technical data: sizes, dimensions, dates, the zoom. It is monospace, so digits do not jitter.
 pub const DATA_FONT: Font = Font::with_name("Fira Code");

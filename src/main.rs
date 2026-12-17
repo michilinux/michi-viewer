@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use decode::Picture;
 use iced::keyboard::{self, Key, key::Named};
 use iced::widget::{container, row, stack, text};
-use iced::{Element, Length, Subscription, Task, border, time, window};
+use iced::{Element, Length, Subscription, Task, time, window};
 use surface::{Source, Surface};
 
 /// How long the zoom label stays after the last zoom.
@@ -37,6 +37,8 @@ struct Viewer {
     show_info: bool,
     /// Physical pixels per logical pixel of the window; 2.0 on a screen scaled to 200 %.
     scale_factor: f32,
+    /// The system's colour scheme.
+    mode: iced::theme::Mode,
 }
 
 #[derive(Debug, Clone)]
@@ -59,6 +61,7 @@ enum Message {
     Dropped(PathBuf),
     /// +1 for the next image, -1 for the previous one.
     Step(isize),
+    Mode(iced::theme::Mode),
 }
 
 impl Viewer {
@@ -75,6 +78,7 @@ impl Viewer {
             info: None,
             show_info: false,
             scale_factor: 1.0,
+            mode: iced::theme::Mode::Dark,
         };
         if let Some(path) = std::env::args_os().nth(1).map(PathBuf::from) {
             viewer.open(&path);
@@ -142,8 +146,14 @@ impl Viewer {
                         )
                     });
             }
+            Message::Mode(mode) => self.mode = mode,
             Message::ToggleInfo => self.show_info = !self.show_info,
-            Message::WindowOpened(id) => return window::scale_factor(id).map(Message::ScaleFactor),
+            Message::WindowOpened(id) => {
+                return Task::batch([
+                    window::scale_factor(id).map(Message::ScaleFactor),
+                    iced::system::theme().map(Message::Mode),
+                ]);
+            }
             Message::ScaleFactor(factor) => self.scale_factor = factor,
             Message::OpenDialog => return Task::perform(pick(), Message::Opened),
             Message::Opened(path) => {
@@ -233,31 +243,46 @@ impl Viewer {
             window::Event::FileDropped(path) => Some(Message::Dropped(path)),
             _ => None,
         });
-        Subscription::batch([keys, animation, label, drops])
+        Subscription::batch([
+            keys,
+            animation,
+            label,
+            drops,
+            iced::system::theme_changes().map(Message::Mode),
+        ])
     }
 
     fn view(&self) -> Element<'_, Message> {
+        let colors = theme::Colors::of(self.mode);
         let source = match &self.picture {
             Some(Ok(Picture::Raster(frames))) => Source::Raster(&frames[self.frame % frames.len()].handle),
             Some(Ok(Picture::Svg(handle))) => Source::Svg(handle),
             Some(Err(e)) => {
-                return container(text(format!("{}: {e}", self.name())).color(theme::ERROR))
+                return container(text(format!("{}: {e}", self.name())).color(colors.error))
                     .center(Length::Fill)
                     .into();
             }
-            None => return container(text("Ctrl+O to open an image")).center(Length::Fill).into(),
+            None => {
+                return container(text("Ctrl+O to open an image").color(colors.secondary))
+                    .center(Length::Fill)
+                    .into();
+            }
         };
         let surface = Surface::new(source, self.generation, Message::Zoomed)
             .scale_factor(self.scale_factor)
             .on_double_click(Message::ToggleFullscreen);
         let mut layers = vec![Element::from(surface)];
         if self.label_until.is_some() {
-            let label = container(text(format!("{}%", self.percent)).size(13))
+            let label = container(text(format!("{}%", self.percent)).size(12).font(theme::DATA_FONT))
                 .padding([2, 8])
-                .style(|_| container::Style {
-                    text_color: Some(theme::TEXT_SECONDARY),
-                    background: Some(theme::SURFACE.into()),
-                    border: border::rounded(4),
+                .style(move |_| container::Style {
+                    text_color: Some(colors.secondary),
+                    background: Some(colors.surface.into()),
+                    border: iced::Border {
+                        color: colors.border,
+                        width: 1.0,
+                        radius: 4.0.into(),
+                    },
                     ..Default::default()
                 });
             layers.push(
@@ -270,7 +295,7 @@ impl Viewer {
         }
         let picture = stack(layers);
         match (&self.info, self.show_info) {
-            (Some(info), true) => row![picture, info.panel()].into(),
+            (Some(info), true) => row![picture, info.panel(&colors)].into(),
             _ => picture.into(),
         }
     }
@@ -299,7 +324,7 @@ fn main() -> iced::Result {
     iced::application(Viewer::new, Viewer::update, Viewer::view)
         .title(Viewer::title)
         .subscription(Viewer::subscription)
-        .theme(|_: &Viewer| theme::theme())
+        .theme(|viewer: &Viewer| theme::Colors::of(viewer.mode).theme())
         .default_font(theme::UI_FONT)
         .window(window::Settings {
             size: (900.0, 600.0).into(),
