@@ -54,8 +54,8 @@ installed, run the same command with `-s -- --uninstall` (and the same `--prefix
 ### Fonts
 
 The viewer uses Ubuntu for the interface and Fira Code for technical data. Both are looked up by name through
-fontconfig and nothing is bundled. On Fedora, Fira Code is the `fira-code-fonts` package. Without these fonts, the
-system's sans-serif and monospace fonts take their place.
+fontconfig and nothing is bundled. Without these fonts, the system's
+sans-serif and monospace fonts take their place.
 
 ## Build and run
 
