@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Packaging: the application id is now `com.michilinux.MichiViewer`, after the michilinux.com domain. The desktop entry, the metainfo file and the icons take the new name.
 - `F1` opens an About dialog with the version, a description, the license and the project link; `Esc`, the Close button or a click outside close it.
 - Line icons in the information panel's rows, and in the empty and error states.
 - The Michi Carbonfox light variant: the viewer follows the system's colour scheme, dark or light.
