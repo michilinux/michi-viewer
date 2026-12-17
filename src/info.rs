@@ -3,10 +3,11 @@
 use std::path::Path;
 
 use ::image::ImageReader;
+use iced::font::Weight;
 use iced::widget::{column, container, text};
-use iced::{Element, Length, border};
+use iced::{Border, Element, Font, Length};
 
-use crate::theme;
+use crate::theme::{self, Colors};
 
 pub struct Info {
     name: String,
@@ -157,17 +158,25 @@ fn human(bytes: u64) -> String {
     }
 }
 
-fn entry<'a, Message: 'a>(label: &'static str, value: String) -> Element<'a, Message> {
+/// A micro label (11px, medium, faint, uppercase) over its value.
+fn entry<'a, Message: 'a>(label: &'static str, value: String, c: &Colors) -> Element<'a, Message> {
     column![
-        text(label).size(11).color(theme::LABEL),
-        text(value).size(13).font(theme::DATA_FONT),
+        text(label.to_uppercase())
+            .size(11)
+            .font(Font {
+                weight: Weight::Medium,
+                ..theme::UI_FONT
+            })
+            .color(c.faint),
+        text(value).size(13).font(theme::DATA_FONT).color(c.text),
     ]
-    .spacing(2)
+    .spacing(3)
     .into()
 }
 
 impl Info {
-    pub fn panel<'a, Message: 'a>(&'a self) -> Element<'a, Message> {
+    pub fn panel<'a, Message: 'a>(&'a self, c: &Colors) -> Element<'a, Message> {
+        let c = *c;
         let dimensions = match self.dimensions {
             Some((w, h)) => format!("{w} × {h} px"),
             None if self.format == "SVG" => "Vector".to_string(),
@@ -183,31 +192,36 @@ impl Info {
         let mut list = column![].spacing(14);
         list = rows
             .into_iter()
-            .fold(list, |list, (label, value)| list.push(entry(label, value)));
+            .fold(list, |list, (label, value)| list.push(entry(label, value, &c)));
         if !self.exif.is_empty() {
             let rule = container(column![])
                 .width(Length::Fill)
                 .height(Length::Fixed(1.0))
-                .style(|_| container::Style {
-                    background: Some(theme::ELEVATED.into()),
+                .style(move |_| container::Style {
+                    background: Some(c.border.into()),
                     ..Default::default()
                 });
             list = list.push(rule);
             list = self
                 .exif
                 .iter()
-                .fold(list, |list, (label, value)| list.push(entry(label, value.clone())));
+                .fold(list, |list, (label, value)| list.push(entry(label, value.clone(), &c)));
         }
-        container(list)
+        // A floating card: Surface, 10px corners, a 1px border, inset from the window's edge.
+        let card = container(list)
             .width(Length::Fixed(260.0))
             .height(Length::Fill)
             .padding(16)
-            .style(|_| container::Style {
-                background: Some(theme::SURFACE.into()),
-                border: border::width(0),
+            .style(move |_| container::Style {
+                background: Some(c.surface.into()),
+                border: Border {
+                    color: c.border,
+                    width: 1.0,
+                    radius: 10.0.into(),
+                },
                 ..Default::default()
-            })
-            .into()
+            });
+        container(card).height(Length::Fill).padding(12).into()
     }
 }
 
