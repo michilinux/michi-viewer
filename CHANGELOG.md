@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `F1` opens an About dialog with the version, a description, the license and the project link; `Esc`, the Close button or a click outside close it.
 - Line icons in the information panel's rows, and in the empty and error states.
 - The Michi Carbonfox light variant: the viewer follows the system's colour scheme, dark or light.
 - The information panel is a floating card with rounded corners and a border, with uppercase labels in the faint colour; the zoom label has a border and shows its digits in Fira Code.
