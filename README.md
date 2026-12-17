@@ -16,7 +16,8 @@ drivers. It is made for [Michi Linux](https://github.com/michilinux), with Michi
 interface, Fira Code for technical data, and support for Wayland and XDG.
 
 <p align="center">
-  <img src="docs/screenshots/viewer.png" width="80%" alt="michi-viewer showing a PNG with the information panel open">
+  <img src="docs/screenshots/viewer-exif.png" width="48%" alt="michi-viewer showing a JPEG with its file and EXIF data in the information card">
+  <img src="docs/screenshots/viewer.png" width="48%" alt="michi-viewer showing a PNG with its file data in the information card">
 </p>
 
 ## Features
