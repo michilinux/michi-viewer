@@ -1,10 +1,19 @@
 <p align="center"><img src="assets/logo.svg" alt="michi-viewer" width="128"></p>
 
-# michi-viewer
+<h1 align="center">michi-viewer</h1>
 
-An image viewer for Linux, written in Rust with [Iced](https://iced.rs) and drawn on the CPU (`tiny-skia`), so it
-needs no GPU drivers. Made for [Michi Linux](https://github.com/michilinux): Michi Carbonfox colours, Ubuntu for the
-interface, Fira Code for technical data, Wayland and XDG.
+<p align="center">An image viewer for Linux that draws on the CPU and needs no GPU drivers.</p>
+
+<p align="center">
+  <a href="https://github.com/michilinux/michi-viewer/releases"><img alt="Release" src="https://img.shields.io/github/v/release/michilinux/michi-viewer?include_prereleases&style=flat-square&labelColor=282828&color=FF9F43"></a>
+  <a href="https://github.com/michilinux/michi-viewer/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/michilinux/michi-viewer/ci.yml?style=flat-square&labelColor=282828&label=CI"></a>
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-3A3A3A?style=flat-square&labelColor=282828">
+  <img alt="Rust 1.88 or newer" src="https://img.shields.io/badge/rust-1.88%2B-3A3A3A?style=flat-square&labelColor=282828&logo=rust&logoColor=white">
+</p>
+
+michi-viewer is written in Rust with [Iced](https://iced.rs) and draws on the CPU (`tiny-skia`), so it needs no GPU
+drivers. It is made for [Michi Linux](https://github.com/michilinux), with Michi Carbonfox colours, Ubuntu for the
+interface, Fira Code for technical data, and support for Wayland and XDG.
 
 ## Features
 
