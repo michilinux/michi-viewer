@@ -15,6 +15,10 @@ michi-viewer is written in Rust with [Iced](https://iced.rs) and draws on the CP
 drivers. It is made for [Michi Linux](https://github.com/michilinux), with Michi Carbonfox colours, Ubuntu for the
 interface, Fira Code for technical data, and support for Wayland and XDG.
 
+<p align="center">
+  <img src="docs/screenshots/viewer.png" width="80%" alt="michi-viewer showing a PNG with the information panel open">
+</p>
+
 ## Features
 
 - Opens PNG, JPEG, WebP, GIF, BMP and SVG. Animated GIF and WebP play.
